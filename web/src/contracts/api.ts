@@ -51,8 +51,10 @@ export interface ClientErr {
 /** What every client call resolves to. Client functions never throw. */
 export type ApiResult<T> = ApiOk<T> | ApiErr | ClientErr;
 
-export type ProviderName = 'fake' | 'openrouter' | 'anthropic';
-export const PROVIDER_NAMES: readonly ProviderName[] = ['fake', 'openrouter', 'anthropic'];
+// 'openrouter' stays accepted only until the API that reports 'router0' is live; a
+// follow-up change drops it.
+export type ProviderName = 'fake' | 'router0' | 'openrouter';
+export const PROVIDER_NAMES: readonly ProviderName[] = ['fake', 'router0', 'openrouter'];
 
 export interface HealthDTO {
   status: 'ok';
