@@ -51,10 +51,10 @@ class FreewriteState:
    `prompts/freewrite_user.md` with `{goal}` and `{prompt}` (prompt inside
    `<learner_prompt>…</learner_prompt>`).
 3. `call_llm` — `EnergyService.charge_global()` then ONE `provider.complete(LLMRequest(
-   messages, json_schema=FREEWRITE_SCHEMA, max_tokens=700, temperature=0.4,
-   timeout_s=7.0, purpose="freewrite_eval"))`. Provider maps timeout → `AI_TIMEOUT`,
-   other failures → `AI_UNAVAILABLE`. OpenRouter does model fallback inside this one call
-   (`models: [primary, *fallbacks]`).
+   messages, json_schema=FREEWRITE_SCHEMA, max_tokens=700, timeout_s=7.0,
+   purpose="freewrite_eval"))`. Provider maps timeout → `AI_TIMEOUT`, other failures →
+   `AI_UNAVAILABLE`. No model fallback and no `temperature` (current Claude models reject
+   sampling parameters).
 4. `parse_validate` — strict JSON parse; if that fails, salvage the first `{…}` block
    (strips code fences); validate with `LLMFreewriteOutput` (reply 1–1 200 chars, five
    booleans, tip 1–200 chars) → else `AI_INVALID_OUTPUT`.
@@ -103,12 +103,12 @@ The route `POST /v1/freewrite/evaluate` validates the request + device header, c
   format, limit: boolean}, tip: string}`.
 
 **Providers** (`llm/base.py` protocol `async complete(LLMRequest) -> LLMResult`):
-- `OpenRouterProvider` — `POST {base}/chat/completions`, `Authorization: Bearer <key>`,
-  `HTTP-Referer: GLITCH_APP_URL`, `X-Title: GLITCH`, body `{models|model, messages,
-  response_format, max_tokens, temperature, provider: {require_parameters: true}}`; reads
-  `model`, `usage.prompt_tokens`, `usage.completion_tokens`; 401/403 → actionable
-  "OpenRouter key rejected — check GLITCH_OPENROUTER_API_KEY in .env"; 404 → "model slug
-  not found — check GLITCH_OPENROUTER_MODEL".
+- `Router0Provider` — router0, our OpenAI-compatible gateway: `POST
+  {GLITCH_LLM_BASE_URL}/chat/completions`, `Authorization: Bearer <key>`, body `{model,
+  messages, max_tokens, response_format}` (no `temperature`); reads `model`,
+  `usage.prompt_tokens`, `usage.completion_tokens`; 401/403 → actionable "router0 key
+  rejected — check GLITCH_LLM_API_KEY in .env"; 404 → "model not found — check
+  GLITCH_LLM_MODEL".
 - `FakeProvider` — deterministic; output tagged `<node:freewrite_eval>` internally; reply
   "[DEMO NOVA] Here's my answer to your prompt about: <goal>" + a canned paragraph; levers
   from the lever cue rules (`heuristics/levers.py`); tip = canned tip of the first missed
@@ -124,8 +124,8 @@ output moderation fail-closed; no learner text persisted or logged.
 has a deterministic offline path; the global budget is charged before the call so failed
 calls still count toward spend.
 
-**Resource-aware (#16):** cheapest reliable model via env; OpenRouter-side fallback
-instead of app retries; one call returns reply + verdict + tip; device and global daily
+**Resource-aware (#16):** cheapest reliable model via env (`GLITCH_LLM_MODEL`); no app
+retries; one call returns reply + verdict + tip; device and global daily
 caps; Phase 2+ "generate once, cache forever".
 
 **Evaluation & monitoring (#19):** structured `request` / `llm_call` / `cap` logs

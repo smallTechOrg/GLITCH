@@ -17,7 +17,7 @@ Asserts:
    (Phase 2 gate step 6 — a log of only generations, or only cache hits, fails);
 5. privacy: no line has a learner-text / secret field (``prompt``, ``goal``, ``reply``,
    ``tip``, ``messages``, ``content``, ``device_id``, ``authorization``, ``api_key`` …), no
-   raw UUID (device ids), no OpenRouter key, and none of the forbidden strings appears
+   raw UUID (device ids), no API key / bearer token, and none of the forbidden strings appears
    anywhere (case-insensitive). ``purpose: "explain"`` lines additionally never carry the
    item id, the answer or the variation id (``item_id``, ``answer``, ``variation_id`` …). Forbidden strings = the spec fixture prompts + ``--forbid``
    + ``--forbid-file`` lines + every multi-word string literal in the web E2E specs
@@ -46,7 +46,7 @@ CACHE_ROUTES = frozenset({SCENARIOS_ROUTE, EXPLAIN_ROUTE})  # routes where hit +
 REQUIRED_LLM_FIELDS = ("latency_ms", "model", "prompt_tokens", "completion_tokens", "cache")
 FORBIDDEN_KEYS = frozenset(
     {"prompt", "goal", "reply", "tip", "text", "messages", "content", "body", "device_id", "device",
-     "authorization", "api_key", "openrouter_api_key", "key"}
+     "authorization", "api_key", "llm_api_key", "key"}
 )
 # Explain lines must not identify what was asked (spec/api.md → POST /v1/explain → Logs).
 EXPLAIN_FORBIDDEN_KEYS = frozenset({"item_id", "itemid", "answer", "variation_id", "variationid", "item", "answers"})
@@ -62,7 +62,7 @@ SPEC_FIXTURES = (
     "Write a short thank-you note to a teacher.",
 )
 _UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b", re.IGNORECASE)
-_KEY = re.compile(r"sk-or-[A-Za-z0-9-]{8,}")
+_KEY = re.compile(r"(?i)bearer\s+[A-Za-z0-9._~+/=-]{12,}|\bsk-[A-Za-z0-9_-]{12,}")
 _TS_STRING = re.compile(r"""'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\$]|\\.)*)`""")
 MIN_E2E_WORDS = 3
 MIN_E2E_CHARS = 16
@@ -129,7 +129,7 @@ def check(
         if _UUID.search(raw):
             failures.append(f"line {n}: contains a raw UUID (device id?)")
         if _KEY.search(raw):
-            failures.append(f"line {n}: contains an OpenRouter key")
+            failures.append(f"line {n}: contains an API key / bearer token")
         low = raw.lower()
         for needle in needles:
             if needle in low:

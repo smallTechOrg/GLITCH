@@ -23,8 +23,8 @@ ALL_TRUE = {"task": True, "context": True, "role": True, "format": True, "limit"
 class Scripted:
     """Provider returning a fixed text (or raising) and recording requests."""
 
-    name = "openrouter"
-    model = "google/gemini-2.5-flash-lite"
+    name = "router0"
+    model = "claude-haiku-4-5"
 
     def __init__(self, text: str | None = None, exc: Exception | None = None, model_used: str | None = None) -> None:
         self.text, self.exc, self.model_used = text, exc, model_used
@@ -36,7 +36,7 @@ class Scripted:
             raise self.exc
         return LLMResult(
             text=self.text or "",
-            provider="openrouter",
+            provider="router0",
             model_requested=self.model,
             model_used=self.model_used or self.model,
             prompt_tokens=10,
@@ -74,7 +74,7 @@ async def test_pipeline_success_makes_one_call_and_charges_both_budgets(frozen_c
     assert state.error is None
     assert len(provider.requests) == 1
     req = provider.requests[0]
-    assert req.purpose == "freewrite_eval" and req.max_tokens == 700 and req.temperature == 0.4 and req.timeout_s == 7.0
+    assert req.purpose == "freewrite_eval" and req.max_tokens == 700 and req.timeout_s == 7.0
     assert req.json_schema is not None
     assert state.result is not None and state.result.passed is True and state.result.levers_hit == 5
     assert state.energy is not None and state.energy.remaining == 9
@@ -151,8 +151,8 @@ async def test_links_are_stripped_from_reply(frozen_clock) -> None:
 
 
 async def test_model_used_reported_from_provider_fallback(frozen_clock) -> None:
-    state, _ = await _run(Scripted(_out(), model_used="openai/gpt-4o-mini"), frozen_clock)
-    assert state.result is not None and state.result.model == "openai/gpt-4o-mini"
+    state, _ = await _run(Scripted(_out(), model_used="claude-haiku-4-5"), frozen_clock)
+    assert state.result is not None and state.result.model == "claude-haiku-4-5"
 
 
 async def test_call_options_are_forwarded(frozen_clock) -> None:

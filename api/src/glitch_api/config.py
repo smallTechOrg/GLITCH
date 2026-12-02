@@ -26,10 +26,15 @@ DEFAULT_CORS_ORIGINS = (
     "http://127.0.0.1:8092,http://localhost:8092"
 )
 
-ProviderChoice = Literal["auto", "anthropic", "openrouter", "fake"]
-ResolvedProvider = Literal["anthropic", "openrouter", "fake"]
-Effort = Literal["low", "medium", "high", "xhigh", "max"]
-Thinking = Literal["disabled", "adaptive"]
+ProviderChoice = Literal["auto", "router0", "fake"]
+ResolvedProvider = Literal["router0", "fake"]
+
+# router0: our OpenAI-compatible LLM gateway (POST {base}/chat/completions).
+DEFAULT_LLM_BASE_URL = "https://api.router0.smalltech.in/v1"
+# claude-haiku-4-5, not claude-haiku-5-5: through router0, Haiku 5.5 always thinks before it
+# answers (the gateway has no switch to turn that off). The thinking eats the 700-token
+# answer budget, and with a bigger budget about a third of calls overrun the 7 s limit.
+DEFAULT_LLM_MODEL = "claude-haiku-4-5"
 
 
 class ConfigError(RuntimeError):
@@ -52,28 +57,11 @@ class Settings(BaseSettings):
     host: str = "127.0.0.1"
     port: int = 8787
     llm_provider: ProviderChoice = "auto"
-    # Primary: Claude via the Anthropic API. OpenRouter (below) is the backup.
-    anthropic_api_key: SecretStr | None = None
-    # Needed when the key is not scoped to one workspace (sent as anthropic-workspace-id).
-    anthropic_workspace_id: str | None = None
-    anthropic_model: str = "claude-haiku-5-5"
-    # Effort is the thinking depth/latency knob (Haiku 5.5's own default is medium).
-    anthropic_effort: Effort = "low"
-    # disabled = answer straight away (faster; these are short structured answers).
-    # Ignored for models that always think (Opus 5.5, Sonnet 5.5, Fable).
-    anthropic_thinking: Thinking = "disabled"
-    # Thinking shares max_tokens with the answer, so this sits above llm_max_output_tokens.
-    anthropic_max_tokens: int = 4096
-    # When the primary is Anthropic and an OpenRouter key is set, failed calls retry there.
-    openrouter_backup: bool = True
-    # Share of GLITCH_LLM_TIMEOUT_S the primary gets before the backup takes over.
-    llm_primary_timeout_share: float = 0.7
-    openrouter_api_key: SecretStr | None = None
-    openrouter_model: str = "google/gemini-2.5-flash-lite"
-    openrouter_fallback_models: str = "openai/gpt-4o-mini"
-    openrouter_base_url: str = "https://openrouter.ai/api/v1"
-    openrouter_response_format: Literal["json_schema", "json_object"] = "json_schema"
-    app_url: str = "https://smalltechorg.github.io/GLITCH/"
+    # All LLM traffic goes through router0 (OpenAI-compatible chat completions).
+    llm_api_key: SecretStr | None = None
+    llm_base_url: str = DEFAULT_LLM_BASE_URL
+    llm_model: str = DEFAULT_LLM_MODEL
+    llm_response_format: Literal["json_schema", "json_object"] = "json_schema"
     llm_timeout_s: float = 7.0
     llm_max_output_tokens: int = 700
     device_daily_cap: int = 10
@@ -95,9 +83,7 @@ class Settings(BaseSettings):
     @field_validator(
         "env",
         "llm_provider",
-        "openrouter_response_format",
-        "anthropic_effort",
-        "anthropic_thinking",
+        "llm_response_format",
         "log_level",
         "blob_backend",
         mode="before",
@@ -114,7 +100,7 @@ class Settings(BaseSettings):
     def _upper_level(cls, value: Any) -> Any:
         return value.upper() if isinstance(value, str) else value
 
-    @field_validator("openrouter_api_key", "anthropic_api_key", mode="before")
+    @field_validator("llm_api_key", mode="before")
     @classmethod
     def _blank_key_is_none(cls, value: Any) -> Any:
         if isinstance(value, SecretStr):
@@ -125,7 +111,7 @@ class Settings(BaseSettings):
             return value.strip()
         return value
 
-    @field_validator("log_file", "gcs_bucket", "anthropic_workspace_id", mode="before")
+    @field_validator("log_file", "gcs_bucket", mode="before")
     @classmethod
     def _blank_log_file_is_none(cls, value: Any) -> Any:
         if isinstance(value, str) and not value.strip():
@@ -143,40 +129,20 @@ class Settings(BaseSettings):
 
     # ---- derived -------------------------------------------------------------------
     @property
-    def has_openrouter_key(self) -> bool:
-        return self.openrouter_api_key is not None and bool(self.openrouter_api_key.get_secret_value())
-
-    @property
-    def has_anthropic_key(self) -> bool:
-        return self.anthropic_api_key is not None and bool(self.anthropic_api_key.get_secret_value())
+    def has_llm_key(self) -> bool:
+        return self.llm_api_key is not None and bool(self.llm_api_key.get_secret_value())
 
     @property
     def resolved_provider(self) -> ResolvedProvider:
-        """The primary provider. ``auto``: Anthropic key → OpenRouter key → demo."""
+        """The provider. ``auto``: router0 when GLITCH_LLM_API_KEY is set, else the demo."""
         if self.llm_provider == "auto":
-            if self.has_anthropic_key:
-                return "anthropic"
-            return "openrouter" if self.has_openrouter_key else "fake"
+            return "router0" if self.has_llm_key else "fake"
         return self.llm_provider
 
     @property
-    def uses_openrouter_backup(self) -> bool:
-        """Anthropic primary + OpenRouter key + backup enabled → calls fall back to OpenRouter."""
-        return self.resolved_provider == "anthropic" and self.openrouter_backup and self.has_openrouter_key
-
-    @property
     def primary_model(self) -> str:
-        """Model id of the primary provider (what /health reports)."""
-        provider = self.resolved_provider
-        if provider == "anthropic":
-            return self.anthropic_model
-        if provider == "openrouter":
-            return self.openrouter_model
-        return FAKE_MODEL_SLUG
-
-    @property
-    def fallback_model_list(self) -> list[str]:
-        return _split_csv(self.openrouter_fallback_models)
+        """Model id the provider calls (what /health reports)."""
+        return self.llm_model if self.resolved_provider == "router0" else FAKE_MODEL_SLUG
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -190,13 +156,9 @@ class Settings(BaseSettings):
 
     def startup_check(self) -> None:
         """Raise ConfigError for configurations the server must refuse to boot with."""
-        if self.llm_provider == "anthropic" and not self.has_anthropic_key:
+        if self.llm_provider == "router0" and not self.has_llm_key:
             raise ConfigError(
-                "GLITCH_LLM_PROVIDER=anthropic but GLITCH_ANTHROPIC_API_KEY is missing — add it to .env"
-            )
-        if self.llm_provider == "openrouter" and not self.has_openrouter_key:
-            raise ConfigError(
-                "GLITCH_LLM_PROVIDER=openrouter but GLITCH_OPENROUTER_API_KEY is missing — add it to .env"
+                "GLITCH_LLM_PROVIDER=router0 but GLITCH_LLM_API_KEY is missing — add it to .env"
             )
         if self.blob_backend == "gcs" and not self.gcs_bucket:
             raise ConfigError(
@@ -205,8 +167,8 @@ class Settings(BaseSettings):
             )
         if self.env == "prod" and self.resolved_provider == "fake":
             raise ConfigError(
-                "GLITCH_ENV=prod cannot run the fake demo provider — set GLITCH_ANTHROPIC_API_KEY "
-                "and/or GLITCH_OPENROUTER_API_KEY"
+                "GLITCH_ENV=prod cannot run the fake demo provider — set GLITCH_LLM_API_KEY "
+                "(the router0 key)"
             )
         if self.env == "prod" and self.blob_backend != "gcs":
             # Cloud Run's filesystem is ephemeral: a local backend would lose the durable

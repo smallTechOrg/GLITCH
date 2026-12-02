@@ -1,7 +1,7 @@
 [project]
 name = "glitch-api"
 version = "0.1.0"
-description = "GLITCH backend: guards the OpenRouter key, evaluates free-write prompts, enforces daily AI budgets."
+description = "GLITCH backend: guards the router0 LLM key, evaluates free-write prompts, enforces daily AI budgets."
 requires-python = "==3.12.*"
 dependencies = [
     "fastapi>=0.115",
@@ -11,7 +11,6 @@ dependencies = [
     "pydantic-settings>=2.6",
     "structlog>=24.4",
     "google-cloud-storage>=2.18",
-    "anthropic>=2.6,<3",
 ]
 
 [dependency-groups]
@@ -34,6 +33,6 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = '-m "not live and not gcs"'
 markers = [
-    "live: real OpenRouter call; needs GLITCH_OPENROUTER_API_KEY in the repo-root .env (fails loudly when missing)",
+    "live: real router0 call; needs GLITCH_LLM_API_KEY in the repo-root .env (fails loudly when missing)",
     "gcs: real Google Cloud Storage round-trip (Phase 2+); needs GLITCH_GCS_BUCKET + ADC",
 ]

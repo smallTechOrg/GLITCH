@@ -2,7 +2,7 @@
 moderation → store, then a second device re-requests it: a cache hit that costs no energy
 and no provider call.
 
-Budget: one or two real OpenRouter calls per game — the first try plus at most one
+Budget: one or two real router0 calls per game — the first try plus at most one
 validator-fed regeneration (the pipeline's normal ``MAX_ATTEMPTS``) — so at most 10
 scenario calls, which with the 5 free-write calls stays inside the conftest
 ``MAX_LIVE_CALLS`` guard. The cache lives in a temp directory, so the developer's
@@ -41,7 +41,7 @@ async def live_scenario_app(tmp_path: Path, live_log: Path) -> AsyncIterator[tup
     assert FREEWRITE_LIVE_CALLS + len(GAME_IDS) * MAX_ATTEMPTS <= MAX_LIVE_CALLS, "worst case must fit the live guard"
     settings = live_settings(tmp_path, log_file=str(live_log))
     assert settings.cache_path == tmp_path / "cache", "live tests must never use the repo's api/.cache"
-    assert settings.resolved_provider in ("anthropic", "openrouter"), "live tests need a real provider"
+    assert settings.resolved_provider == "router0", "live tests need a real provider"
     app = create_app(settings)
     provider: Any = CountingProvider(build_provider(settings))
     app.state.provider = provider

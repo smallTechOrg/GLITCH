@@ -1,6 +1,6 @@
 """Integration helpers: the real ASGI app with an injected provider and frozen clock.
 
-``openrouter_app(handler)`` wires a real ``OpenRouterProvider`` over ``httpx.MockTransport``
+``router0_app(handler)`` wires a real ``Router0Provider`` over ``httpx.MockTransport``
 so every adapter path (status mapping, parsing, fallback ``model`` field) runs for real.
 """
 
@@ -17,7 +17,7 @@ import pytest
 from fastapi import FastAPI
 
 from glitch_api.llm.fake import FakeProvider
-from glitch_api.llm.openrouter import OpenRouterProvider
+from glitch_api.llm.router0 import Router0Provider
 from glitch_api.main import create_app
 
 STRONG_PROMPT = (
@@ -25,7 +25,7 @@ STRONG_PROMPT = (
     "who loves plants. Use 3 short bullet points. Keep it under 80 words."
 )
 GOAL = "Explain photosynthesis to a 10-year-old."
-TEST_KEY = "sk-or-v1-TESTKEYDONOTUSE0000000000000000"
+TEST_KEY = "r0-TESTKEYDONOTUSE0000000000000000"
 
 OTHER_DEVICES = [
     "11111111-1111-4111-8111-111111111111",
@@ -51,7 +51,7 @@ def model_json(
 def completion(
     content: str | None,
     *,
-    model: str = "google/gemini-2.5-flash-lite",
+    model: str = "claude-haiku-4-5",
     prompt_tokens: int = 420,
     completion_tokens: int = 95,
 ) -> dict[str, Any]:
@@ -112,15 +112,15 @@ def fake_app(make_settings, frozen_clock, log_path) -> Callable[..., FastAPI]:
 
 
 @pytest.fixture
-def openrouter_app(make_settings, frozen_clock, log_path) -> Callable[..., tuple[FastAPI, Recorder]]:
+def router0_app(make_settings, frozen_clock, log_path) -> Callable[..., tuple[FastAPI, Recorder]]:
     def _make(handler: Callable[[httpx.Request], Any], **overrides: Any) -> tuple[FastAPI, Recorder]:
         settings = make_settings(
-            llm_provider="openrouter", openrouter_api_key=TEST_KEY, log_file=str(log_path), **overrides
+            llm_provider="router0", llm_api_key=TEST_KEY, log_file=str(log_path), **overrides
         )
         app = create_app(settings)
         app.state.clock = frozen_clock
         recorder = Recorder(handler)
-        app.state.provider = OpenRouterProvider(settings, transport=httpx.MockTransport(recorder))
+        app.state.provider = Router0Provider(settings, transport=httpx.MockTransport(recorder))
         return app, recorder
 
     return _make

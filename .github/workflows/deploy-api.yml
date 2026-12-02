@@ -2,8 +2,10 @@
 # Auth is keyless: GitHub's OIDC token is exchanged through Workload Identity Federation
 # for the glitch-deployer service account (push to Artifact Registry `glitch`, deploy the
 # `glitch-api` service only). None of the values below are secrets.
-# `--image` deploys keep the service's env vars, secret mounts and runtime service account;
-# change those with `gcloud run services update` (README → Deploy).
+# Deploys keep the service's other env vars, secret mounts and runtime service account;
+# change those with `gcloud run services update` (README → Deploy). The LLM settings
+# (router0) are set here, in the same revision as the image that reads them, so a config
+# rename can never leave a revision with mismatched code and env.
 name: Deploy API to Cloud Run
 
 on:
@@ -29,6 +31,14 @@ env:
   IMAGE: us-central1-docker.pkg.dev/ai-agent-boilerplate0/glitch/glitch-api
   WIF_PROVIDER: projects/870371939888/locations/global/workloadIdentityPools/github/providers/glitch-github
   DEPLOYER_SA: glitch-deployer@ai-agent-boilerplate0.iam.gserviceaccount.com
+  # LLM: every call goes through router0 (OpenAI-compatible). The key is a Secret Manager
+  # secret mounted as GLITCH_LLM_API_KEY; the value never appears here.
+  LLM_BASE_URL: https://api.router0.smalltech.in/v1
+  LLM_MODEL: claude-haiku-4-5
+  LLM_KEY_SECRET: glitch-router0-api-key
+  # Pre-router0 names. Removing a name the service does not have is a no-op.
+  OLD_LLM_ENV: GLITCH_OPENROUTER_MODEL,GLITCH_OPENROUTER_BASE_URL,GLITCH_OPENROUTER_FALLBACK_MODELS,GLITCH_OPENROUTER_RESPONSE_FORMAT,GLITCH_OPENROUTER_BACKUP,GLITCH_ANTHROPIC_MODEL,GLITCH_ANTHROPIC_EFFORT,GLITCH_ANTHROPIC_THINKING,GLITCH_ANTHROPIC_MAX_TOKENS,GLITCH_ANTHROPIC_WORKSPACE_ID,GLITCH_LLM_PRIMARY_TIMEOUT_SHARE,GLITCH_APP_URL
+  OLD_LLM_SECRETS: GLITCH_OPENROUTER_API_KEY,GLITCH_ANTHROPIC_API_KEY
 
 jobs:
   test:
@@ -66,12 +76,19 @@ jobs:
           docker build -t "${IMAGE}:${GITHUB_SHA}" api
           docker push "${IMAGE}:${GITHUB_SHA}"
 
-      - name: Deploy
-        run: gcloud run deploy "$SERVICE" --image "${IMAGE}:${GITHUB_SHA}" --project "$PROJECT_ID" --region "$REGION" --quiet
+      - name: Deploy (image + LLM settings in one revision)
+        run: |
+          gcloud run deploy "$SERVICE" --image "${IMAGE}:${GITHUB_SHA}" \
+            --project "$PROJECT_ID" --region "$REGION" --quiet \
+            --update-env-vars "GLITCH_LLM_PROVIDER=router0,GLITCH_LLM_BASE_URL=${LLM_BASE_URL},GLITCH_LLM_MODEL=${LLM_MODEL}" \
+            --remove-env-vars "$OLD_LLM_ENV" \
+            --update-secrets "GLITCH_LLM_API_KEY=${LLM_KEY_SECRET}:latest" \
+            --remove-secrets "$OLD_LLM_SECRETS"
 
       - name: Smoke (/health, not /healthz — Cloud Run reserves it)
         run: |
           URL=$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
           for i in 1 2 3 4 5; do curl -sf "$URL/health" > health.json && break || sleep 3; done
           cat health.json
-          grep -q '"provider":"openrouter"' health.json
+          grep -q '"provider":"router0"' health.json
+          grep -q "\"model\":\"${LLM_MODEL}\"" health.json

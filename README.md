@@ -9,8 +9,8 @@ gets wrong and make the call*. It is a rebuild of the single-file prototype
   Pages at `https://smalltechorg.github.io/GLITCH/` (and to iOS/Android later). The
   whole game, every rule and all learner progress live on the device. It works with no
   server at all.
-- **`api/`** — a small Python FastAPI service (Cloud Run). It only guards the AI keys
-  (Claude first, OpenRouter as backup), scores the learner's free-written prompt with one AI call, filters the AI output,
+- **`api/`** — a small Python FastAPI service (Cloud Run). It only guards the AI key
+  (all AI calls go through router0, our OpenAI-compatible gateway), scores the learner's free-written prompt with one AI call, filters the AI output,
   enforces daily AI budgets, and owns the generate-once caches: fresh case files (Phase 2)
   and NOVA's mistake explanations (Phase 3), each made once and reused by every learner.
   It never stores or logs learner text.
@@ -88,18 +88,11 @@ which directory it is started from. The important ones:
 
 | Var | Default | Notes |
 |---|---|---|
-| `GLITCH_ANTHROPIC_API_KEY` | empty | Secret. The primary AI: Claude via the Anthropic API |
-| `GLITCH_ANTHROPIC_WORKSPACE_ID` | empty | `wrkspc_…`; required when the key is not scoped to one workspace (sent as `anthropic-workspace-id`) |
-| `GLITCH_ANTHROPIC_MODEL` | `claude-haiku-5-5` | Claude model id |
-| `GLITCH_ANTHROPIC_EFFORT` | `low` | `low`…`max`. How much Claude thinks before answering (more = slower, costlier) |
-| `GLITCH_ANTHROPIC_THINKING` | `disabled` | `disabled` answers straight away (faster); `adaptive` lets Claude think first. Always-thinking models ignore it |
-| `GLITCH_ANTHROPIC_MAX_TOKENS` | `4096` | Output cap per Claude call; thinking counts towards it |
-| `GLITCH_OPENROUTER_API_KEY` | empty | Secret. The backup AI. With neither key the API runs the **demo provider** ("DEMO NOVA") |
-| `GLITCH_OPENROUTER_BACKUP` | `true` | Retry failed Claude calls on OpenRouter (when both keys are set) |
-| `GLITCH_LLM_PRIMARY_TIMEOUT_SHARE` | `0.7` | Share of `GLITCH_LLM_TIMEOUT_S` Claude gets before OpenRouter takes over |
-| `GLITCH_LLM_PROVIDER` | `auto` | `auto` = `anthropic` when its key is set, else `openrouter` when its key is set, else `fake` |
-| `GLITCH_OPENROUTER_MODEL` | `google/gemini-2.5-flash-lite` | OpenRouter model slug |
-| `GLITCH_OPENROUTER_FALLBACK_MODELS` | `openai/gpt-4o-mini` | Comma-separated; tried by OpenRouter inside the same call |
+| `GLITCH_LLM_API_KEY` | empty | Secret. The router0 key. Without it the API runs the **demo provider** ("DEMO NOVA") |
+| `GLITCH_LLM_PROVIDER` | `auto` | `auto` = `router0` when `GLITCH_LLM_API_KEY` is set, else `fake` |
+| `GLITCH_LLM_BASE_URL` | `https://api.router0.smalltech.in/v1` | router0 (OpenAI-compatible); the API calls `POST {base}/chat/completions` |
+| `GLITCH_LLM_MODEL` | `claude-haiku-4-5` | Model id on router0 (see "Which AI answers" for why not `claude-haiku-5-5`) |
+| `GLITCH_LLM_RESPONSE_FORMAT` | `json_schema` | `json_object` for models without JSON-schema support |
 | `GLITCH_HOST` | `127.0.0.1` | API bind address; `0.0.0.0` to reach it from other devices on the LAN |
 | `GLITCH_PORT` | `8787` | If unset and `PORT` is set (Cloud Run), `PORT` wins |
 | `GLITCH_CORS_ORIGINS` | GH Pages + `127.0.0.1`/`localhost` on 8090 and 8092 | Exact origins, comma-separated |
@@ -114,16 +107,21 @@ which directory it is started from. The important ones:
 **Which AI answers.** The keys live in the local root `.env`. With
 `GLITCH_LLM_PROVIDER=auto` (the default) the API picks its provider at startup:
 
-- **Anthropic key present** → Claude (`claude-haiku-5-5`). If the OpenRouter key is also
-  set, a Claude call that fails (timeout, network, 5xx, rate limit, refusal) is retried
-  once on OpenRouter. The two share the `GLITCH_LLM_TIMEOUT_S` budget: Claude gets 70% of it
-  (`GLITCH_LLM_PRIMARY_TIMEOUT_SHARE`) and OpenRouter the rest. Unusable output is not retried there (the callers
-  already regenerate once). `/health` reports `"provider":"anthropic"` plus a `backup`
-  object.
-- **only the OpenRouter key** → OpenRouter, model `google/gemini-2.5-flash-lite`, falling
-  back to `openai/gpt-4o-mini`. `/health` reports `"provider":"openrouter"`.
+- **`GLITCH_LLM_API_KEY` present** → router0, our OpenAI-compatible gateway, with model
+  `GLITCH_LLM_MODEL` (`claude-haiku-4-5`). One plain chat-completions request per AI call:
+  `model`, `messages`, `max_tokens` and a strict JSON-schema `response_format`. No
+  `temperature` (current Claude models reject it) and no model fallback list.
+  `/health` reports `"provider":"router0"`.
 - **no key** → the deterministic demo provider. Free-write replies carry a "DEMO NOVA"
   tag and `/healthz` reports `"provider":"fake"`. The game still works end to end.
+
+Why not `claude-haiku-5-5`: through router0, Haiku 5.5 always thinks before it answers,
+and the gateway has no switch to turn that off (`reasoning_effort`, `thinking` and
+`output_config` are ignored). The thinking uses up the 700-token answer budget, so answers
+come back empty or cut off. With a 4096-token budget the answers are complete, but they take
+5–8 s, and about a third of them overrun the 7 s `GLITCH_LLM_TIMEOUT_S`. Haiku 4.5 answers in
+about 3 s. To switch models, change `LLM_MODEL` in `.github/workflows/deploy-api.yml` (and
+the time and token budgets, if needed).
 
 To force the demo provider even when a key is present (offline work, no spend), set
 `GLITCH_LLM_PROVIDER=fake` in `.env` or for one run:
@@ -133,7 +131,7 @@ To force the demo provider even when a key is present (offline work, no spend), 
 cd api && GLITCH_LLM_PROVIDER=fake uv run python -m glitch_api
 ```
 
-`GLITCH_LLM_PROVIDER=anthropic` or `=openrouter` without that key refuses to start, and so does
+`GLITCH_LLM_PROVIDER=router0` without `GLITCH_LLM_API_KEY` refuses to start, and so does
 `GLITCH_ENV=prod` with the demo provider. Steps marked `[live]` below need the key and
 spend real (small) credits. `uv run pytest -m live` fails loudly (it does not skip) when
 the key is missing.
@@ -153,14 +151,13 @@ cd api && uv run python -m glitch_api
 
 # check it (from any directory, while the API is running)
 curl -sf http://127.0.0.1:8787/healthz
-# both keys:      {"ok":true,"data":{"status":"ok","provider":"anthropic","model":"claude-haiku-5-5","env":"dev","version":"0.1.0","backup":{"provider":"openrouter","model":"google/gemini-2.5-flash-lite"}}}
-# OpenRouter key: {"ok":true,"data":{"status":"ok","provider":"openrouter","model":"google/gemini-2.5-flash-lite","env":"dev","version":"0.1.0"}}
+# with the key:  {"ok":true,"data":{"status":"ok","provider":"router0","model":"claude-haiku-4-5","env":"dev","version":"0.1.0"}}
 # without a key: {"ok":true,"data":{"status":"ok","provider":"fake","model":"glitch/demo-nova","env":"dev","version":"0.1.0"}}
 
 # tests (unit + integration; no key, no network)
 cd api && uv run pytest -q
 
-# [live] tests against the real OpenRouter key in the root .env
+# [live] tests against router0 with the real key in the root .env
 # (free-write: 5 calls; scenarios: 1 generation per content game = 5 calls, +1 for any game whose
 #  first answer fails validation and is regenerated; the run fails loudly above 15 calls)
 cd api && uv run pytest -q -m live
@@ -172,11 +169,10 @@ cd api && uv run pytest -q -m gcs
 # a fresh case file for Fact or Glitch (any UUID v4 works as the device id)
 curl -s -H "X-Glitch-Device: 3f2b8c1e-9a4d-4e7b-8c2a-1d5e6f7a8b9c" "http://127.0.0.1:8787/v1/scenarios/m1g2/next?seen="
 
-# [live] check the key and that each configured model slug answers
+# [live] check the key and that the configured model answers (or name models to check)
 cd api && uv run python -m glitch_api.tools.check_model
-# → MODEL OK google/gemini-2.5-flash-lite
-#   MODEL OK openai/gpt-4o-mini
-# Without a key it prints "GLITCH_OPENROUTER_API_KEY missing — add it to .env" and exits non-zero.
+# → MODEL OK claude-haiku-4-5
+# Without a key it prints "GLITCH_LLM_API_KEY missing — add the router0 key to .env" and exits non-zero.
 
 # observability + privacy check of the API log written by the E2E run
 # (Playwright starts the API with GLITCH_LOG_FILE=web/test-results/api.log, or web/test-results/<port>/api.log when GLITCH_E2E_API_PORT is not 8787;
@@ -238,7 +234,7 @@ uv run python -m glitch_api.tools.build_bank --game m1g2 --count 3 --backend gcs
 ```
 
 - `--game` is one of `m1g1 m1g2 m3g1 m4g1 m4g2`, or `all`. `--count` is 1–100 (default 3).
-- `--backend local|gcs`, `--cache-dir`, `--bucket` and `--provider auto|anthropic|openrouter|fake`
+- `--backend local|gcs`, `--cache-dir`, `--bucket` and `--provider auto|router0|fake`
   default to `GLITCH_BLOB_BACKEND`, `GLITCH_CACHE_DIR`, `GLITCH_GCS_BUCKET` and
   `GLITCH_LLM_PROVIDER` from `.env`.
 - `--max-calls` (default 20) caps the AI calls in one run, counting retries and the
@@ -252,7 +248,7 @@ uv run python -m glitch_api.tools.build_bank --game m1g2 --count 3 --backend gcs
   candidate counts as rejected. A rejected key, missing credits or an unknown model stops
   the run.
 - Bank calls use no device energy and do **not** count against the server's daily
-  global ceiling (`GLITCH_GLOBAL_DAILY_CAP`). They are charged only to the OpenRouter
+  global ceiling (`GLITCH_GLOBAL_DAILY_CAP`). They are charged only to the router0
   key in `.env`.
 - The command will not run with the demo provider (no key) unless you pass `--dry-run`.
 - The report goes to stdout. JSON log lines (`llm_call`, `bank_variation`, `bank_game`) go
@@ -297,16 +293,16 @@ cd web && EXPO_PUBLIC_GLITCH_API_URL=http://127.0.0.1:8798 npx expo export --pla
 cd web && GLITCH_WEB_DIST=dist-e2e GLITCH_E2E_API_PORT=8798 GLITCH_WEB_PORT=8097 GLITCH_E2E_EXPECT_PROVIDER=fake npx playwright test
 
 # [live] end-to-end with the real AI (needs the key in the root .env), same side-port export
-cd web && GLITCH_WEB_DIST=dist-e2e GLITCH_E2E_API_PORT=8798 GLITCH_WEB_PORT=8097 GLITCH_E2E_EXPECT_PROVIDER=openrouter npx playwright test e2e/freewrite.spec.ts e2e/journey.spec.ts e2e/variations.spec.ts
+cd web && GLITCH_WEB_DIST=dist-e2e GLITCH_E2E_API_PORT=8798 GLITCH_WEB_PORT=8097 GLITCH_E2E_EXPECT_PROVIDER=router0 npx playwright test e2e/freewrite.spec.ts e2e/journey.spec.ts e2e/variations.spec.ts
 
 # [live] Ask NOVA why end to end: one real explanation ≤ 60 words + a free cache hit on a
 # second device (1 provider call; the demo-mode tutor tests skip themselves)
-cd web && GLITCH_WEB_DIST=dist-e2e GLITCH_E2E_API_PORT=8798 GLITCH_WEB_PORT=8097 GLITCH_E2E_EXPECT_PROVIDER=openrouter npx playwright test e2e/tutor.spec.ts
+cd web && GLITCH_WEB_DIST=dist-e2e GLITCH_E2E_API_PORT=8798 GLITCH_WEB_PORT=8097 GLITCH_E2E_EXPECT_PROVIDER=router0 npx playwright test e2e/tutor.spec.ts
 
 # default ports instead (only when nothing else is serving 8787 / 8090; artefacts in web/test-results/)
 cd web && EXPO_PUBLIC_GLITCH_API_URL=http://127.0.0.1:8787 npx expo export --platform web
-cd web && GLITCH_E2E_EXPECT_PROVIDER=openrouter npx playwright test e2e/freewrite.spec.ts e2e/journey.spec.ts e2e/variations.spec.ts
-cd web && GLITCH_E2E_EXPECT_PROVIDER=openrouter npx playwright test e2e/tutor.spec.ts
+cd web && GLITCH_E2E_EXPECT_PROVIDER=router0 npx playwright test e2e/freewrite.spec.ts e2e/journey.spec.ts e2e/variations.spec.ts
+cd web && GLITCH_E2E_EXPECT_PROVIDER=router0 npx playwright test e2e/tutor.spec.ts
 ```
 
 ## Running the whole thing locally
@@ -324,7 +320,7 @@ cd web && EXPO_PUBLIC_GLITCH_API_URL=http://127.0.0.1:8787 npx expo export --pla
 
 Open `http://127.0.0.1:8090/GLITCH/`.
 
-With the key in `.env`, NOVA's free-write replies come from OpenRouter. Without a key
+With the key in `.env`, NOVA's free-write replies come from router0. Without a key
 they are tagged "DEMO NOVA". With the API stopped, the game still plays end to end and
 the free-write round uses the offline checklist.
 
@@ -362,10 +358,9 @@ deploys nothing; promoting `dev` → `main` does.
   key secret.
 - **Bucket** `gs://glitch-cache-ai-agent-boilerplate0`: private. It holds the energy
   counters (`caps/`, auto-deleted after 7 days) plus the case-file and explanation caches.
-- **Secret** `glitch-openrouter-key`: the OpenRouter key, mounted as
-  `GLITCH_OPENROUTER_API_KEY`.
-- **Secret** `glitch-anthropic-key`: the Anthropic key, mounted as
-  `GLITCH_ANTHROPIC_API_KEY` (see "Switching production to Claude" below).
+- **Secret** `glitch-router0-api-key`: the router0 key, mounted as `GLITCH_LLM_API_KEY`
+  (by the deploy workflow). The old `glitch-openrouter-key` and `glitch-anthropic-key`
+  secrets are no longer mounted anywhere; they are kept, unused.
 - **Artifact Registry** `glitch`: the API images, tagged by commit SHA.
 - **CI auth is keyless.** GitHub's OIDC token goes through Workload Identity Federation
   (pool `github`, provider `glitch-github`, restricted to `smallTechOrg/GLITCH`) to act as
@@ -394,33 +389,26 @@ gcloud run jobs update glitch-bank --project ai-agent-boilerplate0 --region us-c
 After a CI deploy, point the job at the new image (`--image …:<sha>`) if the case-file schema changed.
 
 ### Changing config
-CI deploys with `--image` only, so env vars, the secret mount and the service account
-stay as configured on the service. To change them:
+The deploy workflow sets the LLM settings in the same revision as the new image:
+`GLITCH_LLM_PROVIDER=router0`, `GLITCH_LLM_BASE_URL`, `GLITCH_LLM_MODEL` and the
+`GLITCH_LLM_API_KEY` secret mount (the values are in the workflow's `env:` block). It also
+removes the pre-router0 names (`GLITCH_OPENROUTER_*`, `GLITCH_ANTHROPIC_*`), which is a
+no-op once they are gone. To change the model, edit `LLM_MODEL` in
+`.github/workflows/deploy-api.yml`. Every other env var, and the service account, stays as
+configured on the service. To change those:
 
 ```bash
 gcloud run services update glitch-api --project ai-agent-boilerplate0 --region us-central1 \
-  --update-env-vars GLITCH_OPENROUTER_MODEL=<slug>        # e.g. model, caps, CORS
-printf %s "$NEW_KEY" | gcloud secrets versions add glitch-openrouter-key --data-file=-   # rotate the key
+  --update-env-vars GLITCH_DEVICE_DAILY_CAP=<n>           # e.g. caps, CORS
+printf %s "$NEW_KEY" | gcloud secrets versions add glitch-router0-api-key --data-file=-   # rotate the key
 gcloud run services update glitch-api --project ai-agent-boilerplate0 --region us-central1   # pick up the new secret version
 ```
 
-### Switching production to Claude (Anthropic primary, OpenRouter backup)
-The service was first deployed with `GLITCH_LLM_PROVIDER=openrouter`, which pins
-OpenRouter even when an Anthropic key is mounted. After the code is deployed:
+The `glitch-bank` job has its own copy of these settings. After changing the model or
+the key mount, update it too (`gcloud run jobs update glitch-bank … --update-env-vars …`).
 
-```bash
-P=ai-agent-boilerplate0; RUNSA=glitch-api@$P.iam.gserviceaccount.com
-printf %s "$ANTHROPIC_KEY" | gcloud secrets create glitch-anthropic-key --project $P --data-file=-
-gcloud secrets add-iam-policy-binding glitch-anthropic-key --project $P --member serviceAccount:$RUNSA --role roles/secretmanager.secretAccessor
-gcloud run services update glitch-api --project $P --region us-central1 \
-  --update-secrets GLITCH_ANTHROPIC_API_KEY=glitch-anthropic-key:latest \
-  --update-env-vars GLITCH_LLM_PROVIDER=auto,GLITCH_ANTHROPIC_WORKSPACE_ID=<wrkspc_…>
-curl -s https://glitch-api-870371939888.us-central1.run.app/health   # → "provider":"anthropic", "backup":{…}
-```
-To go back to OpenRouter only: `--update-env-vars GLITCH_LLM_PROVIDER=openrouter`.
-
-Also set a spend limit on the Anthropic key and a credit limit on the OpenRouter key. They are the hard spend backstop on top of
-the daily counters.
+Keep a spend limit on the router0 key. It is the hard spend backstop on top of the daily
+counters.
 
 ### One-time setup (already done, kept for a rebuild)
 ```bash
@@ -429,18 +417,18 @@ B=glitch-cache-$P; RUNSA=glitch-api@$P.iam.gserviceaccount.com; DEP=glitch-deplo
 
 # runtime: service account, secret, private bucket with a 7-day caps/ lifecycle
 gcloud iam service-accounts create glitch-api --project $P
-printf %s "$KEY" | gcloud secrets create glitch-openrouter-key --project $P --data-file=-
+printf %s "$KEY" | gcloud secrets create glitch-router0-api-key --project $P --data-file=-
 gcloud storage buckets create gs://$B --project $P --location us-central1 --uniform-bucket-level-access --public-access-prevention
 printf '%s' '{"rule":[{"action":{"type":"Delete"},"condition":{"age":7,"matchesPrefix":["caps/"]}}]}' > lifecycle.json
 gcloud storage buckets update gs://$B --lifecycle-file=lifecycle.json
 gcloud storage buckets add-iam-policy-binding gs://$B --member serviceAccount:$RUNSA --role roles/storage.objectAdmin
-gcloud secrets add-iam-policy-binding glitch-openrouter-key --project $P --member serviceAccount:$RUNSA --role roles/secretmanager.secretAccessor
+gcloud secrets add-iam-policy-binding glitch-router0-api-key --project $P --member serviceAccount:$RUNSA --role roles/secretmanager.secretAccessor
 
 # first deploy (sets env vars, secret and service account; CI reuses them)
 cd api && gcloud run deploy glitch-api --project $P --source . --region us-central1 --service-account $RUNSA \
   --allow-unauthenticated --max-instances 1 --memory 512Mi \
-  --set-env-vars GLITCH_ENV=prod,GLITCH_LLM_PROVIDER=openrouter,GLITCH_BLOB_BACKEND=gcs,GLITCH_GCS_BUCKET=$B,GLITCH_CORS_ORIGINS=https://smalltechorg.github.io \
-  --set-secrets GLITCH_OPENROUTER_API_KEY=glitch-openrouter-key:latest
+  --set-env-vars GLITCH_ENV=prod,GLITCH_LLM_PROVIDER=router0,GLITCH_LLM_MODEL=claude-haiku-4-5,GLITCH_BLOB_BACKEND=gcs,GLITCH_GCS_BUCKET=$B,GLITCH_CORS_ORIGINS=https://smalltechorg.github.io \
+  --set-secrets GLITCH_LLM_API_KEY=glitch-router0-api-key:latest
 
 # CI: image repo, deployer account, Workload Identity Federation for this repo only
 gcloud artifacts repositories create glitch --project $P --location us-central1 --repository-format docker

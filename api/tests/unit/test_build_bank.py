@@ -39,14 +39,14 @@ from glitch_api.tools import build_bank as bank
 
 
 class ScriptedProvider:
-    """A 'real' (openrouter-named) provider whose outputs are scripted per call.
+    """A "real" (router0-named) provider whose outputs are scripted per call.
 
     Each item: ``"fake"`` = a valid demo case file for the prompt, a str = raw content,
     an Exception = raised. When the script runs out it keeps answering ``"fake"``.
     """
 
-    name = "openrouter"
-    model = "google/gemini-2.5-flash-lite"
+    name = "router0"
+    model = "claude-haiku-4-5"
 
     def __init__(self, *outputs: str | Exception) -> None:
         self.outputs = list(outputs)
@@ -61,7 +61,7 @@ class ScriptedProvider:
         text = fake_scenario_from_prompt(user) if item == "fake" else item
         return LLMResult(
             text=text,
-            provider="openrouter",
+            provider="router0",
             model_requested=self.model,
             model_used=self.model,
             prompt_tokens=100,
@@ -254,7 +254,7 @@ async def test_auth_error_aborts_the_game_with_an_error(
     slept, sleep = no_sleep()
     provider = ScriptedProvider(
         LLMAuthError(
-            "OpenRouter key rejected — check GLITCH_OPENROUTER_API_KEY in .env"
+            "router0 key rejected — check GLITCH_LLM_API_KEY in .env"
         )
     )
     report = await bank.build_bank(
@@ -452,18 +452,18 @@ def test_cli_allow_demo_writes_to_the_demo_namespace(tmp_path: Path) -> None:
 
 def test_cli_provider_flag_selects_fake(tmp_path: Path) -> None:
     settings = bank_settings(
-        tmp_path, llm_provider="auto", openrouter_api_key="sk-test-not-real"
+        tmp_path, llm_provider="auto", llm_api_key="sk-test-not-real"
     )
     code, _, err = run_main(["--game", "m1g2", "--provider", "fake"], settings=settings)
     assert code == 2 and "demo provider" in err
 
 
-def test_cli_openrouter_without_key_is_a_clear_error(tmp_path: Path) -> None:
+def test_cli_router0_without_key_is_a_clear_error(tmp_path: Path) -> None:
     code, _, err = run_main(
-        ["--game", "m1g2", "--provider", "openrouter"], settings=bank_settings(tmp_path)
+        ["--game", "m1g2", "--provider", "router0"], settings=bank_settings(tmp_path)
     )
     assert code == 2
-    assert "GLITCH_OPENROUTER_API_KEY" in err
+    assert "GLITCH_LLM_API_KEY" in err
 
 
 @pytest.mark.parametrize(

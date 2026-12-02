@@ -3,7 +3,7 @@
 // the free-write round (spec/capabilities/freewrite-forge.md → Success Criteria).
 //
 // GLITCH_E2E_EXPECT_PROVIDER=fake (default) asserts the demo provider's exact verdicts and the
-// DEMO NOVA tag; =openrouter asserts structure only (non-empty reply, 5 chips, n/5, one tip,
+// DEMO NOVA tag; =router0 asserts structure only (non-empty reply, 5 chips, n/5, one tip,
 // no demo tag) — the 5/5 fixture must still pass and "plants" must still fail.
 import type { Page, Route } from '@playwright/test';
 import { STATE_STORAGE_KEY } from '../src/contracts/state';

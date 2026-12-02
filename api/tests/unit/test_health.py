@@ -25,33 +25,23 @@ async def test_health_alias_serves_the_same_payload(client: httpx.AsyncClient) -
     assert health.json() == healthz.json()
 
 
-async def test_healthz_reports_openrouter_and_configured_model_when_key_set(make_settings) -> None:
+async def test_healthz_reports_router0_and_configured_model_when_key_set(make_settings) -> None:
     from glitch_api.main import create_app
 
-    app = create_app(make_settings(openrouter_api_key="test-placeholder", openrouter_model="vendor/model-x"))
+    app = create_app(make_settings(llm_api_key="test-placeholder", llm_model="claude-sonnet-5-5"))
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
         data = (await c.get("/healthz")).json()["data"]
 
-    assert data["provider"] == "openrouter"
-    assert data["model"] == "vendor/model-x"
-
-
-async def test_health_reports_claude_and_the_openrouter_backup(make_settings) -> None:
-    from glitch_api.main import create_app
-
-    app = create_app(make_settings(anthropic_api_key="test-a", openrouter_api_key="test-o"))
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
-        data = (await c.get("/health")).json()["data"]
-
-    assert (data["provider"], data["model"]) == ("anthropic", "claude-haiku-5-5")
-    assert data["backup"] == {"provider": "openrouter", "model": "google/gemini-2.5-flash-lite"}
+    assert data["provider"] == "router0"
+    assert data["model"] == "claude-sonnet-5-5"
+    assert "backup" not in data
 
 
 async def test_healthz_never_includes_the_key(make_settings) -> None:
     from glitch_api.main import create_app
 
-    secret = "sk-or-v1-DO-NOT-LEAK-0123456789"
-    app = create_app(make_settings(openrouter_api_key=secret))
+    secret = "r0-DO-NOT-LEAK-0123456789"
+    app = create_app(make_settings(llm_api_key=secret))
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
         resp = await c.get("/healthz")
 

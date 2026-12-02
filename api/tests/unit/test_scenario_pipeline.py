@@ -32,8 +32,8 @@ DEVICE = "a1b2c3d4e5f6"
 class ScriptedProvider:
     """Returns the scripted outputs in order (str = content, Exception = raised)."""
 
-    name = "openrouter"
-    model = "google/gemini-2.5-flash-lite"
+    name = "router0"
+    model = "claude-haiku-4-5"
 
     def __init__(self, *outputs: str | Exception | Callable[[LLMRequest], str], delay_s: float = 0.0) -> None:
         self.outputs = list(outputs)
@@ -52,9 +52,9 @@ class ScriptedProvider:
         text = out(request) if callable(out) else out
         return LLMResult(
             text=text,
-            provider="openrouter",
+            provider="router0",
             model_requested=self.model,
-            model_used="google/gemini-2.5-flash-lite-001",
+            model_used="claude-haiku-5-5-001",
             prompt_tokens=900,
             completion_tokens=300,
             latency_ms=12.0,
@@ -113,7 +113,7 @@ async def test_miss_generates_one_call_stores_and_charges(game_id: str, repo, en
     assert len(provider.requests) == 1  # ONE call for the whole scenario
     req = provider.requests[0]
     assert req.purpose == "scenario_gen" and req.json_schema == GAMES[game_id].llm_json_schema
-    assert req.temperature == 0.7  # lowered from 0.9 to cut invalid generations
+    assert "temperature" not in req.model_dump()  # current Claude models reject it
     assert f"<game>{game_id}</game>" in req.messages[1].content
     assert "<case_number>1</case_number>" in req.messages[1].content
     assert [v.id for v in [await repo.get(game_id, s.result.variation_id)] if v] == [s.result.variation_id]
@@ -149,7 +149,7 @@ async def test_hit_serves_cached_without_call_or_energy(repo, energy, log_lines)
     assert (m["cache_hits"], m["cache_misses"], m["cache_hit_rate"]) == (1, 1, 0.5)
     assert m["llm_calls_total"] == 1  # a hit is not a provider call
     hit = [x for x in log_lines() if x["event"] == "llm_call" and x["cache"] == "hit"]
-    assert len(hit) == 1 and hit[0]["prompt_tokens"] == 0 and hit[0]["model"] == "google/gemini-2.5-flash-lite-001"
+    assert len(hit) == 1 and hit[0]["prompt_tokens"] == 0 and hit[0]["model"] == "claude-haiku-5-5-001"
 
 
 async def test_seen_exclusion_then_all_seen_generates(repo, energy) -> None:

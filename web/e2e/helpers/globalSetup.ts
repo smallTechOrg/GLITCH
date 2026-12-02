@@ -42,7 +42,7 @@ export default async function globalSetup(): Promise<void> {
   if (provider !== EXPECTED_PROVIDER) {
     throw new Error(
       `E2E setup: /healthz reports provider "${String(provider)}" but GLITCH_E2E_EXPECT_PROVIDER="${EXPECTED_PROVIDER}". ` +
-        (EXPECTED_PROVIDER === 'openrouter' ? 'Add GLITCH_OPENROUTER_API_KEY to the repo-root .env (PENDING-KEY).' : 'Check GLITCH_LLM_PROVIDER.'),
+        (EXPECTED_PROVIDER === 'router0' ? 'Add GLITCH_LLM_API_KEY (the router0 key) to the repo-root .env (PENDING-KEY).' : 'Check GLITCH_LLM_PROVIDER.'),
     );
   }
 }

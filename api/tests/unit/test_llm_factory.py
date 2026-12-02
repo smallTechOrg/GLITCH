@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from glitch_api.llm.claude import AnthropicProvider
 from glitch_api.llm.factory import build_provider, get_provider, reset_provider
-from glitch_api.llm.fallback import FallbackProvider
 from glitch_api.llm.fake import FakeProvider
-from glitch_api.llm.openrouter import OpenRouterProvider
+from glitch_api.llm.router0 import Router0Provider
 
 
 def test_auto_without_key_selects_fake(make_settings) -> None:
@@ -15,19 +13,17 @@ def test_auto_without_key_selects_fake(make_settings) -> None:
     assert provider.name == "fake"
 
 
-def test_auto_with_key_selects_openrouter(make_settings) -> None:
-    provider = build_provider(make_settings(openrouter_api_key="sk-or-v1-test"))
-    assert isinstance(provider, OpenRouterProvider)
-    assert provider.model == "google/gemini-2.5-flash-lite"
-    assert provider.fallbacks == ["openai/gpt-4o-mini"]
+def test_auto_with_key_selects_router0(make_settings) -> None:
+    provider = build_provider(make_settings(llm_api_key="r0-test"))
+    assert isinstance(provider, Router0Provider)
+    assert provider.name == "router0"
+    assert provider.model == "claude-haiku-4-5"
+    assert provider.url == "https://api.router0.smalltech.in/v1/chat/completions"
 
 
-def test_fallback_list_drops_the_primary(make_settings) -> None:
-    provider = build_provider(
-        make_settings(openrouter_api_key="sk-or-v1-test", openrouter_fallback_models="google/gemini-2.5-flash-lite, x/y")
-    )
-    assert isinstance(provider, OpenRouterProvider)
-    assert provider.fallbacks == ["x/y"]
+def test_forcing_router0_uses_the_configured_model(make_settings) -> None:
+    provider = build_provider(make_settings(llm_provider="router0", llm_api_key="r0-test", llm_model="claude-sonnet-5-5"))
+    assert isinstance(provider, Router0Provider) and provider.model == "claude-sonnet-5-5"
 
 
 def test_fake_latency_is_passed_through(make_settings) -> None:
@@ -44,30 +40,3 @@ def test_get_provider_is_a_resettable_singleton(make_settings) -> None:
         assert get_provider(settings) is not first
     finally:
         reset_provider()
-
-
-def test_anthropic_key_selects_claude_with_openrouter_backup(make_settings) -> None:
-    provider = build_provider(make_settings(anthropic_api_key="sk-ant-test", openrouter_api_key="sk-or-v1-test"))
-    assert isinstance(provider, FallbackProvider)
-    assert isinstance(provider.primary, AnthropicProvider) and isinstance(provider.backup, OpenRouterProvider)
-    assert (provider.name, provider.model) == ("anthropic", "claude-haiku-5-5")
-    assert provider.primary_share == 0.7
-
-
-def test_anthropic_key_alone_selects_claude_without_backup(make_settings) -> None:
-    provider = build_provider(make_settings(anthropic_api_key="sk-ant-test"))
-    assert isinstance(provider, AnthropicProvider)
-
-
-def test_backup_can_be_turned_off(make_settings) -> None:
-    provider = build_provider(
-        make_settings(anthropic_api_key="sk-ant-test", openrouter_api_key="sk-or-v1-test", openrouter_backup=False)
-    )
-    assert isinstance(provider, AnthropicProvider)
-
-
-def test_forcing_openrouter_ignores_the_anthropic_key(make_settings) -> None:
-    provider = build_provider(
-        make_settings(llm_provider="openrouter", anthropic_api_key="sk-ant-test", openrouter_api_key="sk-or-v1-test")
-    )
-    assert isinstance(provider, OpenRouterProvider)

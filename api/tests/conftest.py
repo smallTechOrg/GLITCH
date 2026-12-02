@@ -23,7 +23,7 @@ from glitch_api.config import Settings, get_settings, reset_settings
 from glitch_api.main import create_app
 from glitch_api.metrics import reset_metrics
 
-PENDING_KEY_MESSAGE = "PENDING-KEY: neither GLITCH_ANTHROPIC_API_KEY nor GLITCH_OPENROUTER_API_KEY is in .env"
+PENDING_KEY_MESSAGE = "PENDING-KEY: GLITCH_LLM_API_KEY (the router0 key) is not in .env"
 
 # A valid UUID v4 device id for tests (never a real learner's).
 TEST_DEVICE_ID = "3f2b8c1e-9a4d-4e7b-8c2a-1d5e6f7a8b9c"
@@ -47,7 +47,7 @@ def pytest_sessionstart(session: pytest.Session) -> None:
         return
     reset_settings()
     live = get_settings()
-    if not (live.has_anthropic_key or live.has_openrouter_key):
+    if not live.has_llm_key:
         pytest.exit(PENDING_KEY_MESSAGE, returncode=1)
 
 

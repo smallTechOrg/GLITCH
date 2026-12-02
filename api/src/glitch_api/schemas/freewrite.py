@@ -75,11 +75,11 @@ class EvaluateData(BaseModel):
     levers_hit: int = Field(alias="leversHit")
     passed: bool
     tip: str
-    provider: Literal["anthropic", "openrouter", "fake"]
+    provider: Literal["router0", "fake"]
     model: str
 
 
-# Strict JSON schema sent as response_format.json_schema.schema (OpenAI/OpenRouter strict mode
+# Strict JSON schema sent as response_format.json_schema.schema (OpenAI-compatible strict mode
 # requires every property listed in "required" and additionalProperties false at every level).
 FREEWRITE_SCHEMA_NAME: Final = "freewrite_eval"
 FREEWRITE_SCHEMA: Final[dict[str, Any]] = {

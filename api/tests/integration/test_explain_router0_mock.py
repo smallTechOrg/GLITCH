@@ -1,4 +1,4 @@
-"""``POST /v1/explain`` through the real OpenRouter adapter over ``httpx.MockTransport``."""
+"""``POST /v1/explain`` through the real router0 adapter over ``httpx.MockTransport``."""
 
 from __future__ import annotations
 
@@ -16,29 +16,29 @@ TEXT = "Wellbeing was below its target, so the companion is not ready. Every tar
 TIP = "Check each meter against its target before you press SHIP IT."
 
 
-async def test_real_adapter_miss_then_hit(openrouter_app, client_for, tmp_path: Path) -> None:
+async def test_real_adapter_miss_then_hit(router0_app, client_for, tmp_path: Path) -> None:
     cache = tmp_path / "cache"
-    app, rec = openrouter_app(lambda r: httpx.Response(200, json=completion(json.dumps({"text": TEXT, "tip": TIP}))),
+    app, rec = router0_app(lambda r: httpx.Response(200, json=completion(json.dumps({"text": TEXT, "tip": TIP}))),
                               cache_dir=str(cache))
     async with client_for(app) as c:
         miss = await c.post(URL, json=BODY, headers={"X-Glitch-Device": TEST_DEVICE_ID})
         hit = await c.post(URL, json=BODY, headers={"X-Glitch-Device": OTHER_DEVICES[0]})
-    assert miss.json()["data"] == {"text": TEXT, "tip": TIP, "cached": False, "provider": "openrouter"}
+    assert miss.json()["data"] == {"text": TEXT, "tip": TIP, "cached": False, "provider": "router0"}
     assert miss.json()["energy"]["remaining"] == 9
     assert hit.json()["data"]["cached"] is True and hit.json()["energy"]["remaining"] == 10
     assert len(rec.requests) == 1
     sent = rec.bodies[0]
-    assert sent["max_tokens"] == 200 and sent["temperature"] == 0.3
+    assert sent["max_tokens"] == 200 and "temperature" not in sent
     assert sent["response_format"]["json_schema"]["strict"] is True
     user = next(m["content"] for m in sent["messages"] if m["role"] == "user")
     assert "<learner_answer>WELLBEING OFF TARGET</learner_answer>" in user
     assert "<canned>Not yet: wellbeing is too low.</canned>" in user
     obj = json.loads((cache / "explanations" / "m4g3" / "v3" / "ship" / "well.json").read_text())
-    assert obj["model"] == "google/gemini-2.5-flash-lite" and obj["text"] == TEXT
+    assert obj["model"] == "claude-haiku-4-5" and obj["text"] == TEXT
 
 
-async def test_upstream_429_refunds(openrouter_app, client_for, tmp_path: Path) -> None:
-    app, rec = openrouter_app(lambda r: httpx.Response(429, json={"error": {"message": "slow down"}}),
+async def test_upstream_429_refunds(router0_app, client_for, tmp_path: Path) -> None:
+    app, rec = router0_app(lambda r: httpx.Response(429, json={"error": {"message": "slow down"}}),
                               cache_dir=str(tmp_path / "cache"))
     async with client_for(app) as c:
         r = await c.post(URL, json=BODY, headers={"X-Glitch-Device": TEST_DEVICE_ID})

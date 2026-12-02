@@ -42,7 +42,6 @@ from glitch_api.schemas.freewrite import (
 
 PURPOSE = "freewrite_eval"
 MAX_TOKENS = 700
-TEMPERATURE = 0.4
 TIMEOUT_S = 7.0
 PASS_THRESHOLD = 4
 
@@ -68,7 +67,7 @@ class FreewriteState:
     # bookkeeping for the llm_call log line (never learner text)
     called: bool = False
     outcome: LLMOutcome | None = None
-    detail: str | None = None  # fixed diagnostic string (e.g. "OpenRouter key rejected …")
+    detail: str | None = None  # fixed diagnostic string (e.g. "router0 key rejected …")
     call_latency_ms: float = 0.0
     model_requested: str | None = None
     provider_name: str | None = None
@@ -78,7 +77,6 @@ class FreewriteState:
 @dataclass(frozen=True)
 class CallOptions:
     max_tokens: int = MAX_TOKENS
-    temperature: float = TEMPERATURE
     timeout_s: float = TIMEOUT_S
 
 
@@ -121,7 +119,6 @@ async def call_llm(
         json_schema=FREEWRITE_SCHEMA,
         schema_name=FREEWRITE_SCHEMA_NAME,
         max_tokens=options.max_tokens,
-        temperature=options.temperature,
         timeout_s=options.timeout_s,
     )
     start = time.perf_counter()

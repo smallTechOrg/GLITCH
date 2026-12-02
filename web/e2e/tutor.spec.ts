@@ -5,13 +5,13 @@
 // the same mistake gets it from the cache for free (energy unchanged). With /v1/explain aborted
 // the panel shows the in-world offline line + the game's canned miss message within 8 s.
 // Demo-mode tests run only when the expected provider is `fake`; the `@live` test only when it is
-// `openrouter` (1 provider call).
+// `router0` (1 provider call).
 import type { Browser, Page, Response } from '@playwright/test';
 import { WEB_URL } from './helpers/config';
 import { test, expect, waitForApp, autoDismissBrief, API_URL, EXPECTED_PROVIDER } from './helpers/fixtures';
 
 const FAKE = EXPECTED_PROVIDER === 'fake';
-const LIVE = EXPECTED_PROVIDER === 'openrouter';
+const LIVE = EXPECTED_PROVIDER === 'router0';
 const TRUE_MISS = 'That one is actually true. Look for something that sounds too sure.';
 const DEMO_TIP = 'TIP: Slow down: find the clue first, then make the call.';
 const OFFLINE = "NOVA'S OFFLINE — here's the short version:";
@@ -21,7 +21,7 @@ const ASK_WINDOW_MS = 10_000;
 
 interface ExplainBody {
   ok: boolean;
-  data?: { text: string; tip: string; cached: boolean; provider: 'fake' | 'openrouter' };
+  data?: { text: string; tip: string; cached: boolean; provider: 'fake' | 'router0' };
   error?: { code: string };
   energy?: { remaining: number; limit: number };
 }
@@ -176,14 +176,14 @@ test.describe('ASK NOVA WHY · demo NOVA', () => {
 });
 
 test.describe('ASK NOVA WHY · real NOVA', () => {
-  test.skip(!LIVE, 'live check needs GLITCH_E2E_EXPECT_PROVIDER=openrouter');
+  test.skip(!LIVE, 'live check needs GLITCH_E2E_EXPECT_PROVIDER=router0');
 
   test('@live one real explanation ≤ 60 words; a second device gets a free cache hit (1 provider call)', async ({ page, browser }) => {
     test.setTimeout(90_000);
     await seed(page);
     await missLineZero(page);
     const { device, body } = await ask(page);
-    expect(body.data!.provider).toBe('openrouter');
+    expect(body.data!.provider).toBe('router0');
     await expectExplained(page, body);
     await expect(page.getByTestId('nova-why-demo-tag')).toHaveCount(0);
     expect(await energyOf(device)).toBe(body.energy!.limit - (body.data!.cached ? 0 : 1));

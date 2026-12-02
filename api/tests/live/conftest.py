@@ -1,4 +1,4 @@
-"""Live tier: the real app, the real OpenRouter key from the repo-root .env.
+"""Live tier: the real app, the real router0 key from the repo-root .env.
 
 Budget guard: every provider call goes through ``CountingProvider``; the session fails
 loudly if more than ``MAX_LIVE_CALLS`` real calls are attempted (paid key, small credit).
@@ -74,7 +74,7 @@ def live_cache_dir(tmp_path: Path) -> Path:
 async def live_client(live_log: Path, live_cache_dir: Path) -> AsyncIterator[httpx.AsyncClient]:
     settings = live_settings(live_cache_dir.parent, log_file=str(live_log))
     assert settings.cache_path == live_cache_dir, "live tests must never use the repo's api/.cache"
-    assert settings.resolved_provider in ("anthropic", "openrouter"), "live tests need a real provider"
+    assert settings.resolved_provider == "router0", "live tests need a real provider"
     app = create_app(settings)
     provider: Any = CountingProvider(build_provider(settings))
     app.state.provider = provider

@@ -43,13 +43,11 @@ PURPOSE = "scenario_gen"
 KIND = "scenario"
 MAX_ATTEMPTS = 2  # first try + one validator-fed regeneration
 MIN_RETRY_BUDGET_S = 2.0  # do not start a regeneration with less time than this left
-TEMPERATURE = 0.7  # lower than 0.9: fewer schema/domain-invalid generations, still varied
 
 
 @dataclass(frozen=True)
 class ScenarioOptions:
     max_tokens: int = 700
-    temperature: float = TEMPERATURE
     timeout_s: float = 7.0  # per provider call
     deadline_s: float = 7.0  # whole pipeline (the client gives up at 8 s)
     max_attempts: int = MAX_ATTEMPTS
@@ -173,7 +171,6 @@ async def generate(
         json_schema=spec.llm_json_schema,
         schema_name=spec.schema_name,
         max_tokens=options.max_tokens,
-        temperature=options.temperature,
         timeout_s=timeout,
     )
     s.calls += 1

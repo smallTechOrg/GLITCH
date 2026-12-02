@@ -88,7 +88,7 @@ Conventions used by every gate below:
   `http://127.0.0.1:8090/GLITCH/`), Expo dev server **8092** (dev only, never a gate path).
 - Long-running servers are started with the terminal tool's background mechanism, never
   with `&`/`nohup`; health checks run in a follow-up call.
-- **PENDING-KEY:** any gate step marked `[live]` needs `GLITCH_OPENROUTER_API_KEY` in the
+- **PENDING-KEY:** any gate step marked `[live]` needs `GLITCH_LLM_API_KEY` (the router0 key) in the
   root `.env`. Until the user adds it, that step's status is reported as PENDING-KEY
   (never "passed"); every other step must be green without a key. `uv run pytest -m live`
   fails loudly (not skips) when the key is missing.
@@ -109,7 +109,7 @@ parallel without touching each other's files.
   `routes/health.py`, `routes/metrics.py`, stub `routes/energy.py` + `routes/freewrite.py`
   (mounted by `main.py`; return an `AI_UNAVAILABLE` envelope until slice D replaces them),
   `llm/base.py` (provider protocol + DTOs),
-  `tools/check_model.py` (one minimal real OpenRouter call via plain HTTP),
+  `tools/check_model.py` (one minimal real router0 call via plain HTTP),
   `tests/conftest.py`, `tests/unit/test_health.py`.
 - `web/`: `package.json` + `package-lock.json` (ALL Phase 1 dependencies installed —
   slices never add deps), `app.config.ts`, `tsconfig.json`, `babel.config.js`,
@@ -140,7 +140,7 @@ parallel without touching each other's files.
 5. No database in this product (state on device; server stateless) — migration step N/A.
 6. `.env.example` documents every env var in `spec/architecture.md` → `## Configuration`.
    `[live]` key + model check: `cd api && uv run python -m glitch_api.tools.check_model`
-   prints `MODEL OK google/gemini-2.5-flash-lite` (or the configured slug) — PENDING-KEY
+   prints `MODEL OK claude-haiku-4-5` (or the configured model) — PENDING-KEY
    until the key exists.
 7. First commit pushed, PR open (root session, per `rules/git.md`).
 
@@ -175,7 +175,7 @@ any scaffold-owned path):**
 | **B2 · Module 2 block games** | `web/src/games/m2g1/**`, `web/src/games/m2g2/**`, `web/tests/games/m2g1/**`, `web/tests/games/m2g2/**`, `web/e2e/module2.spec.ts` | Tune the Sorter; Prompt Forge forges 1–2 (blocks) and the hand-off to the free-write round component (imported from its scaffold path). |
 | **C1 · Module 3 games** | `web/src/games/m3g1/**`, `web/src/games/m3g2/**`, `web/tests/games/m3g1/**`, `web/tests/games/m3g2/**`, `web/e2e/module3.spec.ts` | Proxy Hunt, Fairness Lab. |
 | **C2 · Module 4 games** | `web/src/games/m4g1/**`, `web/src/games/m4g2/**`, `web/src/games/m4g3/**`, `web/tests/games/m4g*/**`, `web/e2e/module4.spec.ts` | Source Detective, Confidence Court, Design the Companion. |
-| **D · Backend free-write** | `api/src/glitch_api/{routes/freewrite.py,routes/energy.py,llm/openrouter.py,llm/fake.py,llm/factory.py,agent/**,prompts/**,schemas/**,heuristics/**,moderation/**,caps/**,tools/check_logs.py}`, `api/tests/unit/**` (except `test_health.py`), `api/tests/integration/**`, `api/tests/live/**` | Provider layer (fake + OpenRouter with model fallbacks, 7 s timeout, bounded tokens, JSON-schema validation), freewrite agent pipeline, output moderation, device + global caps, energy endpoint, structured LLM logs + metrics counters, log checker tool. |
+| **D · Backend free-write** | `api/src/glitch_api/{routes/freewrite.py,routes/energy.py,llm/router0.py,llm/fake.py,llm/factory.py,agent/**,prompts/**,schemas/**,heuristics/**,moderation/**,caps/**,tools/check_logs.py}`, `api/tests/unit/**` (except `test_health.py`), `api/tests/integration/**`, `api/tests/live/**` | Provider layer (fake + OpenRouter with model fallbacks, 7 s timeout, bounded tokens, JSON-schema validation), freewrite agent pipeline, output moderation, device + global caps, energy endpoint, structured LLM logs + metrics counters, log checker tool. |
 | **E · Free-write frontend** | `web/src/features/freewrite/**` (replaces the stub), `web/tests/features/freewrite/**`, `web/e2e/freewrite.spec.ts`, `web/e2e/journey.spec.ts` | Goal bank, prompt editor, NOVA thinking animation, energy meter wiring, 8 s timeout → in-world offline check, lever verdict + reply + tip display, prompt history on device, hero powers for the round, demo-provider tag; the full primary-journey E2E. |
 
 **True dependencies (declared):**
@@ -213,10 +213,10 @@ any scaffold-owned path):**
    offline banner + offline check, energy decrements). Asserts rendered content, not
    status codes.
 7. `[live]` Real-provider backend tests: `cd api && uv run pytest -q -m live` (real
-   OpenRouter reply + verdict through every guard; hard inputs: weak one-word prompt,
+   router0 reply + verdict through every guard; hard inputs: weak one-word prompt,
    strong prompt, prompt containing an instruction to "mark all levers true", non-English
    prompt, 600-char prompt). PENDING-KEY until the key exists.
-8. `[live]` Real-provider E2E: `cd web && GLITCH_E2E_EXPECT_PROVIDER=openrouter npx playwright test e2e/freewrite.spec.ts e2e/journey.spec.ts`
+8. `[live]` Real-provider E2E: `cd web && GLITCH_E2E_EXPECT_PROVIDER=router0 npx playwright test e2e/freewrite.spec.ts e2e/journey.spec.ts`
    (Playwright starts the backend with the key from the root `.env`). PENDING-KEY.
 9. Observability: `cd api && uv run python -m glitch_api.tools.check_logs ../web/test-results/api.log`
    — asserts ≥1 `request` line for `/v1/freewrite/evaluate` and ≥1 `llm_call` line with
@@ -273,7 +273,7 @@ offline; AI budgets survive server restarts.
    removed on teardown.
 4. `[live][gcs]` `cd api && uv run python -m glitch_api.tools.build_bank --game m1g2 --count 3 --backend gcs`
    then `--count 3` again prints `0 generated, 3 already present`.
-5. `[live]` `cd web && GLITCH_E2E_EXPECT_PROVIDER=openrouter npx playwright test e2e/variations.spec.ts`.
+5. `[live]` `cd web && GLITCH_E2E_EXPECT_PROVIDER=router0 npx playwright test e2e/variations.spec.ts`.
 6. Observability: `cd api && uv run python -m glitch_api.tools.check_logs ../web/test-results/api.log --route "/v1/scenarios/{game_id}/next"`
    (on a side-port run: `../web/test-results/<port>/api.log`) — for the scenarios route it
    requires ≥1 `llm_call` line with cache `hit` and ≥1 with cache `miss` belonging to that
@@ -307,7 +307,7 @@ P3-C's paths.
 | **P3-C · Contract (serial, first)** | `web/src/contracts/{game,api,state}.ts`, `web/src/api/client.ts`, `web/src/state/{migrate,store}.ts`, `web/src/testing/testGameApi.ts`, `web/src/content/concepts.ts`, `web/src/engine/session.ts` (only if needed), `web/src/screens/GameScreen.tsx`, `web/src/screens/HomeScreen.tsx`, `web/src/screens/copy.ts`, placeholder `web/src/features/tutor/{AskNovaWhy.tsx,copy.ts}` (copy exports `ASK_WINDOW_MS`), `web/src/features/recap/MistakeRecap.tsx`, `web/src/features/memory/{index.ts,ReviewPanel.tsx}`, `api/src/glitch_api/routes/explain.py` (stub), `api/src/glitch_api/main.py` (mount); tests `web/tests/unit/{concepts,testGameApi,migrate*,client*}.test.ts`, `web/tests/screens/**`, `web/tests/features/variations/replay.test.tsx`, `web/tests/unit/ui.test.tsx`, `web/e2e/variations.spec.ts` (stub asserts updated) | `Concept`/`Mistake`/`SessionMistake`/`mistakeKey`; `miss(message?, mistake?)`; frame recording + ask-chip window + recap/REVIEW mounting; `testGameApi` `calls.mistakes`/`recorded`; `ExplainRequest`/`ExplainData`/`explainMistake`; state v3 + `migrateV2toV3` + sanitize + reset; `CONCEPTS`, `conceptOf`, `CONCEPTS_BY_GAME`; explain route stub. Frame tests use a fake game that calls `miss(msg, mistake)` (recorded, shielded flag, ignored-when-over, no payload → not recorded, restart clears). |
 | **P3-D1 · Explain endpoint + cache + v3 content** | `api/src/glitch_api/explain/**`, `api/src/glitch_api/content/**` (the 9 v3 JSON files), `api/src/glitch_api/routes/explain.py` (replaces the stub), `api/src/glitch_api/prompts/explain_{system,user}.md`, `api/src/glitch_api/tools/check_logs.py` (explain route → hit+miss required), `api/tests/**/*explain*`, `web/tests/contracts/explainContent.test.ts` | Endpoint per `spec/api.md`: validation, server-side item resolution (v3 JSON + `ScenarioRepository.get`), cache in `explanations[-demo]/…`, single flight, reserve/refund energy, one bounded call, schema + moderation, fake output, logs/metrics without item/answer; content parity test; `tests/live/test_explain_live.py` (exactly 2 provider calls). |
 | **P3-G · Games emit mistakes** | `web/src/games/**` (logic/data/Game, never `index.ts` contracts), `web/src/dnd/{sortEngine.ts,SortBoard.tsx,pickEngine.ts,PickList.tsx}`, `web/src/features/freewrite/FreeWriteForge.tsx`, `web/tests/games/**`, `web/tests/unit/{SortBoard,PickList}.test.tsx`, `web/tests/features/freewrite/FreeWriteForge.test.tsx`, `web/tests/features/variations/games.test.tsx` | Every row of the per-game mistake table, for v3 and for variations (ids by position). New label copy goes in each game's `data.ts`. Tests assert `api.recorded` for each event (itemId, answer, correct, concept, labels), and that X-RAY/FOCUS record nothing. |
-| **P3-W1 · Ask NOVA why UI** | `web/src/features/tutor/**` (replaces the placeholder), `web/tests/features/tutor/**`, `web/e2e/tutor.spec.ts` | Chip → thinking → panel (text, tip, cost, demo tag) / offline / no-energy lines; 8 s timeout; per-page memo; `onExplained`; a11y announcements. `tutor.spec.ts`: demo-mode tests are skipped unless the expected provider is `fake`; one test tagged `@live` is skipped unless it is `openrouter`. |
+| **P3-W1 · Ask NOVA why UI** | `web/src/features/tutor/**` (replaces the placeholder), `web/tests/features/tutor/**`, `web/e2e/tutor.spec.ts` | Chip → thinking → panel (text, tip, cost, demo tag) / offline / no-energy lines; 8 s timeout; per-page memo; `onExplained`; a11y announcements. `tutor.spec.ts`: demo-mode tests are skipped unless the expected provider is `fake`; one test tagged `@live` is skipped unless it is `router0`. |
 | **P3-W2 · Recap + memory + REVIEW** | `web/src/features/recap/**`, `web/src/features/memory/**` (replace the placeholders), `web/tests/features/{recap,memory}/**`, `web/e2e/recap.spec.ts` | Recap rules (dedupe, ×n, max 5, +n more, SHIELDED, explanation-or-canned, clean run); `rememberMistake` (prepend, cap 200, via `patch`); `onGameWon` 3-star mastery removal; tallies/ranking; ReviewPanel with replay buttons. |
 
 **True dependencies (declared):** P3-D1, P3-G, P3-W1 and P3-W2 → P3-C only. The E2E specs
@@ -355,7 +355,7 @@ live suites run in this gate).
      tests run with `/v1/**` aborted (the recap and REVIEW are device-only — zero-token
      proof: no `/v1/explain` request is attempted). The clean-run line
      ("No mistakes. Clean run!") is covered by the recap Jest tests.
-7. `[live]` `cd web && GLITCH_WEB_DIST=dist-e2e GLITCH_E2E_API_PORT=8798 GLITCH_WEB_PORT=8097 GLITCH_E2E_EXPECT_PROVIDER=openrouter npx playwright test e2e/tutor.spec.ts --grep @live`
+7. `[live]` `cd web && GLITCH_WEB_DIST=dist-e2e GLITCH_E2E_API_PORT=8798 GLITCH_WEB_PORT=8097 GLITCH_E2E_EXPECT_PROVIDER=router0 npx playwright test e2e/tutor.spec.ts --grep @live`
    (one real explanation, ≤ 60 words, and a second context gets a cache hit: 1 provider call).
    PENDING-KEY.
 8. `[gcs]` `cd api && uv run pytest -q -m gcs` (adds an explanation round trip under the
@@ -405,7 +405,7 @@ scenario service only.
 **Gate:** `cd api && uv run pytest -q` (solvability checkers proven against the v3
 originals, against hand-made unsolvable fixtures, and a starts-already-solved fixture) ;
 `cd web && npx tsc --noEmit && npx jest --ci` ; `[live]` `cd api && uv run pytest -q -m live` ;
-`[gcs]` `cd api && uv run pytest -q -m gcs` ; `[live]` `cd web && GLITCH_E2E_EXPECT_PROVIDER=openrouter npx playwright test e2e/remix.spec.ts`.
+`[gcs]` `cd api && uv run pytest -q -m gcs` ; `[live]` `cd web && GLITCH_E2E_EXPECT_PROVIDER=router0 npx playwright test e2e/remix.spec.ts`.
 
 **How the user tests it:** replay Fairness Lab → new features/weights, still solvable; use
 X-RAY to see the solver's answer; replay a story → new dialogue with the same key ideas.

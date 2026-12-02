@@ -15,14 +15,14 @@
  ┌──────────────▼──────────────── api/ — FastAPI on Cloud Run (max-instances 1) ───────────────┐
  │  routes: /healthz  /v1/energy  /v1/freewrite/evaluate  /v1/metrics (P2 scenarios, P3 explain)│
  │  agent/freewrite.py  pipeline: budget → build → call → parse/validate → moderate → finalize  │
- │  llm/ provider protocol ─ OpenRouterProvider (httpx) │ FakeProvider (deterministic demo)    │
+ │  llm/ provider protocol ─ Router0Provider (httpx)    │ FakeProvider (deterministic demo)    │
  │  caps/ EnergyService over CounterStore (Phase 1 memory; Phase 2 GCS-backed)                 │
  │  moderation/ deterministic output filter        logging (structlog JSON) + metrics counters │
  │  Phase 2+: store/ BlobStore (GCS │ local FS) — scenario + explanation cache                  │
  └──────────────┬───────────────────────────────────────────────────────────────────────────────┘
-                │ HTTPS  POST https://openrouter.ai/api/v1/chat/completions (one call per artifact)
+                │ HTTPS  POST https://api.router0.smalltech.in/v1/chat/completions (one call per artifact)
                 ▼
-            OpenRouter → GLITCH_OPENROUTER_MODEL (+ fallback models routed by OpenRouter)
+            router0 (OpenAI-compatible gateway) → GLITCH_LLM_MODEL (claude-haiku-4-5)
 ```
 
 ### Components
@@ -30,8 +30,8 @@
 | Component | Responsibility | Never does |
 |---|---|---|
 | Web app (`web/`) | Entire game, all rules, all learner state, offline check, fallbacks | Hold any secret; require the server to be reachable to progress |
-| API (`api/`) | Hold the OpenRouter key, call the LLM, validate + moderate output, enforce caps, log/metrics, (Phase 2+) own the cache | Store or log learner text or learner progress |
-| OpenRouter | Route to the configured cheap model; server-side fallback via `models` list | — |
+| API (`api/`) | Hold the router0 key, call the LLM, validate + moderate output, enforce caps, log/metrics, (Phase 2+) own the cache | Store or log learner text or learner progress |
+| router0 | Our OpenAI-compatible LLM gateway; every LLM call goes through it (Claude models via Mesh API) | — |
 | GitHub Pages | Serve `web/dist` at `https://smalltechorg.github.io/GLITCH/` | — |
 | Cloud Run | Run `api/Dockerfile`, one instance max (beta), scale to zero | — |
 
@@ -42,7 +42,7 @@
 2. Learner presses SEND → client `POST /v1/freewrite/evaluate {goalId, goal, prompt}`
    with an 8 000 ms abort; NOVA thinking animation runs.
 3. Server pipeline (`spec/agent.md`): device + global budget check → messages from
-   prompt files → ONE OpenRouter call (7 s timeout, `max_tokens` 700, JSON schema) →
+   prompt files → ONE router0 call (7 s timeout, `max_tokens` 700, JSON schema) →
    parse + validate → moderate → compute `leversHit`/`passed` server-side → charge device
    → respond with envelope + fresh energy. Logs one `request` and one `llm_call` line.
 4. Client: `ok` → show reply, lever chips, tip; pass (≥4) → `api.win`, else `api.miss`.
@@ -52,7 +52,7 @@
 ## Stack
 
 User-stated (BINDING): Expo / React Native Web, static export to GitHub Pages, same
-codebase for native later; Python FastAPI on Cloud Run; OpenRouter; GCS JSON cache with a
+codebase for native later; Python FastAPI on Cloud Run; LLM via router0 (was OpenRouter until 2026-12); GCS JSON cache with a
 local-FS backend; uv + Python; Node 22; Jest (jest-expo) + React Native Testing Library;
 Playwright against the exported build.
 
@@ -71,15 +71,14 @@ Playwright against the exported build.
 | E2E | **@playwright/test**, Chromium headless, against `web/dist` served by `web/scripts/serve-export.mjs` (node:http, no deps) under `/GLITCH/` | Binding; the server mirrors GH Pages path semantics exactly. |
 | Backend | **Python 3.12**, **FastAPI**, **uvicorn**, **pydantic v2**, **pydantic-settings**, **httpx**, **structlog** | Binding framework; httpx gives timeouts + a `MockTransport` seam; structlog → Cloud Run JSON logs. |
 | Backend tests | **pytest**, **pytest-asyncio** (auto mode), httpx `ASGITransport` | In-process app tests on the real code path. |
-| LLM | **OpenRouter** chat completions over HTTP, `response_format: json_schema` (strict), `provider.require_parameters: true`, `models: [primary, ...fallbacks]` | Binding provider; OpenRouter-side fallback keeps it ONE HTTP call. |
+| LLM | **router0** (OpenAI-compatible) chat completions over HTTP: `model`, `messages`, `max_tokens`, `response_format: json_schema` (strict). No `temperature` (current Claude models reject it), no fallback list | All LLM traffic goes through router0; ONE HTTP call per artifact. |
 | Blob cache (Phase 2+) | **google-cloud-storage**; `LocalBlobStore` for dev/tests, same protocol | Binding. |
-| Counters | Phase 1: in-memory `MemoryCounterStore`, Cloud Run `--max-instances 1`. Phase 2: `BlobCounterStore` (GCS, generation-match writes) | Simplest thing correct at beta scale (tens of students, one instance). Known gap: a cold start resets counters — the backstop is a per-key credit limit on the OpenRouter key; Phase 2 fixes it. |
+| Counters | Phase 1: in-memory `MemoryCounterStore`, Cloud Run `--max-instances 1`. Phase 2: `BlobCounterStore` (GCS, generation-match writes) | Simplest thing correct at beta scale (tens of students, one instance). Known gap: a cold start resets counters — the backstop is a spend limit on the router0 key; Phase 2 fixes it. |
 | Moderation | Deterministic output filter (word-list file + patterns), fail-closed | Zero tokens, zero extra calls, testable; output-only per brief. |
-| Deploy | `api/Dockerfile` → Cloud Run `glitch-api` via `.github/workflows/deploy-api.yml` (keyless Workload Identity Federation, `--image` deploys; prod: `GLITCH_BLOB_BACKEND=gcs` + bucket); `.github/workflows/pages.yml` → GH Pages; both on push to `main` | Live since 2026-10-20 (README → Deploy). Health path is `/health` — Cloud Run reserves `/healthz`. |
+| Deploy | `api/Dockerfile` → Cloud Run `glitch-api` via `.github/workflows/deploy-api.yml` (keyless Workload Identity Federation; each deploy sets the image and the router0 LLM env in one revision; prod: `GLITCH_BLOB_BACKEND=gcs` + bucket); `.github/workflows/pages.yml` → GH Pages; both on push to `main` | Live since 2026-10-20 (README → Deploy). Health path is `/health` — Cloud Run reserves `/healthz`. |
 
-> **Assumed:** default model `GLITCH_OPENROUTER_MODEL=google/gemini-2.5-flash-lite` (cheap ~$0.10/M in, $0.40/M out, supports structured JSON output), fallback `GLITCH_OPENROUTER_FALLBACK_MODELS=openai/gpt-4o-mini`. Both slugs MUST be verified live at the scaffold gate with `check_model`; if either fails, replace it with the cheapest current JSON-schema-capable slug from `GET https://openrouter.ai/api/v1/models` and update this line and `.env.example`.
-> **Assumed:** `:free` OpenRouter models are not the default because of strict request caps (≈50/day on low-credit accounts, 20/min) and inconsistent JSON-schema support, which would break a classroom of tens. Any `:free` slug can be set via env with no code change; set `GLITCH_OPENROUTER_RESPONSE_FORMAT=json_object` for models without schema support (the parser salvages JSON either way).
-> **Assumed:** in-memory caps for Phase 1 on a single Cloud Run instance; GCS-backed counters in Phase 2. The user should set a credit limit on the OpenRouter key as the hard backstop.
+> **Decided (2026-12):** model `GLITCH_LLM_MODEL=claude-haiku-4-5` via router0. Not `claude-haiku-5-5`: through router0 it always thinks before answering (no switch passes through), which empties the 700-token answer and pushes about a third of calls past the 7 s budget. Verify a model with `check_model`.
+> **Assumed:** caps are the soft limit; a spend limit on the router0 key is the hard backstop.
 > **Assumed:** output moderation is a deterministic local filter (no moderation-model call) in Phase 1.
 > **Assumed:** cost per free-write call ≈ $0.0003; the 500/day global ceiling caps spend at ≈ $0.15/day.
 > **Assumed:** Cloud Run region `us-central1`, service name `glitch-api`.
@@ -96,13 +95,11 @@ whitespace; the key is a `SecretStr`, never printed):
 | `GLITCH_ENV` | `dev` | `dev` \| `prod`. In `prod`, resolved provider `fake` is a startup error. |
 | `GLITCH_HOST` | `127.0.0.1` | Dockerfile sets `0.0.0.0`. |
 | `GLITCH_PORT` | `8787` | If unset and `PORT` is set (Cloud Run), `PORT` wins. |
-| `GLITCH_LLM_PROVIDER` | `auto` | `auto` → `openrouter` when the key is set, else `fake`. `openrouter` without a key = startup error. |
-| `GLITCH_OPENROUTER_API_KEY` | — | Secret. Root `.env` locally; Secret Manager on Cloud Run. |
-| `GLITCH_OPENROUTER_MODEL` | `google/gemini-2.5-flash-lite` | Assumed, verified at the gate. |
-| `GLITCH_OPENROUTER_FALLBACK_MODELS` | `openai/gpt-4o-mini` | Comma-separated; empty = none. |
-| `GLITCH_OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | |
-| `GLITCH_OPENROUTER_RESPONSE_FORMAT` | `json_schema` | `json_schema` \| `json_object`. |
-| `GLITCH_APP_URL` | `https://smalltechorg.github.io/GLITCH/` | Sent as `HTTP-Referer`; `X-Title: GLITCH`. |
+| `GLITCH_LLM_PROVIDER` | `auto` | `auto` → `router0` when the key is set, else `fake`. `router0` without a key = startup error. |
+| `GLITCH_LLM_API_KEY` | — | Secret: the router0 key. Root `.env` locally; Secret Manager (`glitch-router0-api-key`) on Cloud Run. |
+| `GLITCH_LLM_BASE_URL` | `https://api.router0.smalltech.in/v1` | router0, OpenAI-compatible. |
+| `GLITCH_LLM_MODEL` | `claude-haiku-4-5` | See the 2026-12 decision above. |
+| `GLITCH_LLM_RESPONSE_FORMAT` | `json_schema` | `json_schema` \| `json_object`. |
 | `GLITCH_LLM_TIMEOUT_S` | `7.0` | Total provider budget; under the client's 8 s. |
 | `GLITCH_LLM_MAX_OUTPUT_TOKENS` | `700` | Bounded output. |
 | `GLITCH_DEVICE_DAILY_CAP` | `10` | Live-AI actions per device per UTC day. |
@@ -165,7 +162,7 @@ GLITCH/                                  # repo root — config, spec, docs only
 │   │   ├── content/v3/<gameId>.json      # Phase 3 P3-D1 — bundled v3 items (spec/data.md)
 │   │   ├── llm/
 │   │   │   ├── base.py                  # LLMProvider Protocol, ChatMessage, LLMRequest, LLMResult, LLMError hierarchy
-│   │   │   ├── openrouter.py            # OpenRouterProvider(httpx.AsyncClient)
+│   │   │   ├── router0.py               # Router0Provider(httpx.AsyncClient), OpenAI-compatible
 │   │   │   ├── fake.py                  # FakeProvider — "<node:freewrite_eval>"-tagged deterministic output
 │   │   │   └── factory.py               # get_provider(settings) / reset_provider()
 │   │   ├── agent/freewrite.py           # FreewriteState, steps, run_freewrite() — mirrors spec/agent.md
@@ -180,8 +177,8 @@ GLITCH/                                  # repo root — config, spec, docs only
 │   └── tests/
 │       ├── conftest.py                  # settings reset, app client fixture, frozen clock, live-key guard
 │       ├── unit/                        # pure: schemas, moderation, caps, heuristics, prompt loader, parser
-│       ├── integration/                 # ASGI app end-to-end with FakeProvider / MockTransport OpenRouter
-│       └── live/                        # @pytest.mark.live — real OpenRouter via root .env
+│       ├── integration/                 # ASGI app end-to-end with FakeProvider / MockTransport router0
+│       └── live/                        # @pytest.mark.live — real router0 via root .env
 └── web/
     ├── package.json                     # engines.node ">=22 <23"; scripts: test, typecheck, export, serve, e2e
     ├── package-lock.json
@@ -494,7 +491,7 @@ AI-generated data, not instructions).
 - Prompts are files in `prompts/`, loaded once, `str.format`-style placeholders
   `{goal}` / `{prompt}`; learner text is inserted inside `<learner_prompt>` delimiters.
 - Retry/backoff only at the provider boundary. Free-write: zero app-level retries (the
-  7 s budget); OpenRouter `models` fallback covers provider failure. Offline tools
+  7 s budget); no model fallback (a failed call is `AI_UNAVAILABLE` and the web falls back). Offline tools
   (Phase 2+): 3 attempts, exponential backoff 1 s/2 s/4 s on 429/5xx.
 
 ### Logging fields (structlog JSON, stdout + optional file)
@@ -511,12 +508,12 @@ AI-generated data, not instructions).
 
 ### Tests
 - Python: `test_<unit>_<behaviour>` sentence names; Arrange/Act/Assert; frozen clock
-  fixture for caps; `FakeProvider` for unit/integration; OpenRouter adapter tested with
+  fixture for caps; `FakeProvider` for unit/integration; router0 adapter tested with
   `httpx.MockTransport` returning recorded-shape responses (fenced JSON, bad JSON, 429,
-  timeout, fallback `model` field); `live/` uses the real key and asserts structure and
+  timeout, served `model` field); `live/` uses the real key and asserts structure and
   invariants, never prose.
 - Live guard: when `-m live` is selected and the key is absent, a session fixture calls
-  `pytest.fail("PENDING-KEY: GLITCH_OPENROUTER_API_KEY missing from .env")`.
+  `pytest.exit("PENDING-KEY: GLITCH_LLM_API_KEY (the router0 key) is not in .env")`.
 - Web: `it('<behaviour sentence>')`; game logic tests import `data.ts` and assert v3
   numbers; component tests use `renderWithProviders` + `createTestGameApi()` (records
   `say/miss/win` calls, simulates hearts/shield exactly like the frame); fake timers for
@@ -545,8 +542,8 @@ AI-generated data, not instructions).
   prefix `<GLITCH_BLOB_PREFIX>/caps/` when a prefix is set);
   grant the Cloud Run service account `roles/storage.objectAdmin` on the bucket
   (`gcloud storage buckets add-iam-policy-binding gs://$BUCKET --member serviceAccount:$SA --role roles/storage.objectAdmin`);
-  create the secret: `printf %s "$KEY" | gcloud secrets create glitch-openrouter-key --data-file=-`.
-  Deploy: `cd api && gcloud run deploy glitch-api --source . --region us-central1 --allow-unauthenticated --max-instances 1 --set-env-vars GLITCH_ENV=prod,GLITCH_LLM_PROVIDER=openrouter,GLITCH_BLOB_BACKEND=gcs,GLITCH_GCS_BUCKET=$BUCKET,GLITCH_CORS_ORIGINS=https://smalltechorg.github.io --set-secrets GLITCH_OPENROUTER_API_KEY=glitch-openrouter-key:latest`.
+  create the secret: `printf %s "$KEY" | gcloud secrets create glitch-router0-api-key --data-file=-`.
+  Deploy: `cd api && gcloud run deploy glitch-api --source . --region us-central1 --allow-unauthenticated --max-instances 1 --set-env-vars GLITCH_ENV=prod,GLITCH_LLM_PROVIDER=router0,GLITCH_LLM_MODEL=claude-haiku-4-5,GLITCH_BLOB_BACKEND=gcs,GLITCH_GCS_BUCKET=$BUCKET,GLITCH_CORS_ORIGINS=https://smalltechorg.github.io --set-secrets GLITCH_LLM_API_KEY=glitch-router0-api-key:latest`.
   Verify: `curl -sf https://<service-url>/healthz`.
 - Web: set repo variable `GLITCH_API_URL` to the Cloud Run URL, set Pages source to
   "GitHub Actions", push to `main` → `pages.yml` builds and deploys

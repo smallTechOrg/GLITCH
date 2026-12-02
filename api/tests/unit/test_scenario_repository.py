@@ -47,7 +47,7 @@ async def test_empty_cache(repo: ScenarioRepository) -> None:
 
 async def test_add_writes_object_and_index_with_content_id(repo: ScenarioRepository, store: BlobStore) -> None:
     data = case("m1g2", 1)
-    variation, created = await repo.add("m1g2", data, model="google/gemini-2.5-flash-lite")
+    variation, created = await repo.add("m1g2", data, model="claude-haiku-4-5")
     assert created is True
     digest = content_hash(data)
     assert variation.id == variation_id("m1g2", digest) == f"m1g2-{digest[:12]}"
@@ -56,7 +56,7 @@ async def test_add_writes_object_and_index_with_content_id(repo: ScenarioReposit
         "id": variation.id,
         "gameId": "m1g2",
         "schemaVersion": 1,
-        "model": "google/gemini-2.5-flash-lite",
+        "model": "claude-haiku-4-5",
         "createdAt": variation.created_at,
         "contentHash": digest,
         "data": data,
