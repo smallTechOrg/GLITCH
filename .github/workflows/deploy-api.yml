@@ -1,6 +1,6 @@
 # Test, build and deploy the API to Cloud Run (spec/architecture.md → Deploy).
 # Auth is keyless: GitHub's OIDC token is exchanged through Workload Identity Federation
-# for the glitch-deployer service account (push to Artifact Registry `glitch`, deploy the
+# for the zer0-deployer service account (push to Artifact Registry `glitch`, deploy the
 # `glitch-api` service only). None of the values below are secrets.
 # Deploys keep the service's other env vars, secret mounts and runtime service account;
 # change those with `gcloud run services update` (README → Deploy). The LLM settings
@@ -30,7 +30,7 @@ env:
   SERVICE: glitch-api
   IMAGE: us-central1-docker.pkg.dev/ai-agent-boilerplate0/glitch/glitch-api
   WIF_PROVIDER: projects/870371939888/locations/global/workloadIdentityPools/github/providers/glitch-github
-  DEPLOYER_SA: glitch-deployer@ai-agent-boilerplate0.iam.gserviceaccount.com
+  DEPLOYER_SA: zer0-deployer@ai-agent-boilerplate0.iam.gserviceaccount.com
   # LLM: every call goes through router0 (OpenAI-compatible). The key is a Secret Manager
   # secret mounted as GLITCH_LLM_API_KEY; the value never appears here.
   LLM_BASE_URL: https://api.router0.smalltech.in/v1
