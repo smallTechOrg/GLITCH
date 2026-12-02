@@ -115,6 +115,9 @@ describe('explainMistake', () => {
   it('isExplainData guards the DTO', () => {
     expect(isExplainData(data)).toBe(true);
     expect(isExplainData({ ...data, tip: 3 })).toBe(false);
+    // Retired provider names (the API only serves router0 or the demo provider now).
+    expect(isExplainData({ ...data, provider: 'openrouter' })).toBe(false);
+    expect(isExplainData({ ...data, provider: 'anthropic' })).toBe(false);
     expect(isExplainData([])).toBe(false);
   });
 });
