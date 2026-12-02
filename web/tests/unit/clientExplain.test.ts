@@ -43,9 +43,9 @@ describe('explainMistake', () => {
     await expect(client(f).explainMistake(req)).resolves.toMatchObject({ ok: true, data: { cached: true, provider: 'openrouter' } });
   });
 
-  it('accepts an answer served by Claude (provider: anthropic)', async () => {
-    const { f } = fakeFetch(() => jsonResponse(200, { ok: true, data: { ...data, provider: 'anthropic' }, energy }));
-    await expect(client(f).explainMistake(req)).resolves.toMatchObject({ ok: true, data: { provider: 'anthropic' } });
+  it('accepts an answer served through router0 (provider: router0)', async () => {
+    const { f } = fakeFetch(() => jsonResponse(200, { ok: true, data: { ...data, provider: 'router0' }, energy }));
+    await expect(client(f).explainMistake(req)).resolves.toMatchObject({ ok: true, data: { provider: 'router0' } });
   });
 
   it('passes error envelopes through with energy (CAP_DEVICE, AI_UNAVAILABLE stub, BAD_REQUEST)', async () => {
