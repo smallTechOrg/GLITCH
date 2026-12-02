@@ -54,7 +54,6 @@ PURPOSE: Final = "explain"
 NAMESPACE: Final = "explanations"
 DEMO_NAMESPACE: Final = "explanations-demo"
 MAX_TOKENS: Final = 200
-TEMPERATURE: Final = 0.3
 
 
 class BadExplainRequest(ValueError):
@@ -64,7 +63,6 @@ class BadExplainRequest(ValueError):
 @dataclass(frozen=True)
 class ExplainOptions:
     max_tokens: int = MAX_TOKENS
-    temperature: float = TEMPERATURE
     timeout_s: float = 7.0
 
 
@@ -261,7 +259,6 @@ async def generate(s: ExplainState, *, provider: LLMProvider, energy: EnergyServ
         json_schema=LLM_JSON_SCHEMA,
         schema_name=SCHEMA_NAME,
         max_tokens=options.max_tokens,
-        temperature=options.temperature,
         timeout_s=options.timeout_s,
     )
     s.calls += 1

@@ -26,6 +26,4 @@ async def healthz(settings: Settings = Depends(app_settings)) -> JSONResponse:
         "env": settings.env,
         "version": __version__,
     }
-    if settings.uses_openrouter_backup:
-        data["backup"] = {"provider": "openrouter", "model": settings.openrouter_model}
     return ok(data)

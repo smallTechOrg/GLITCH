@@ -212,7 +212,7 @@ describe('AI path (demo provider)', () => {
     expect(screen.getByTestId('fw-input').props.editable).toBe(false);
   });
 
-  it('an openrouter reply has no DEMO tag and is logged as NOVA', async () => {
+  it('a router0 reply has no DEMO tag and is logged as NOVA', async () => {
     await setup({ prep: (s) => (s.mode = { kind: 'fixed', data: { reply: '**Plants** make food:\n- sun\n- water' } }) });
     await type(STRONG);
     await send();

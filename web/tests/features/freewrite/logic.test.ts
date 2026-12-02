@@ -68,8 +68,8 @@ describe('outcomeFromResult', () => {
     expect(o).toMatchObject({ source: 'demo', demo: true, leversHit: 4, passed: true, tip: 'Add a limit.', replyLabel: COPY.replyLabel, fallback: null, energy: ENERGY });
   });
 
-  it('maps an openrouter success to source nova and recomputes passed from the booleans', () => {
-    const o = outcomeFromResult(g1, 'p', ok({ provider: 'openrouter', passed: true, leversHit: 5, levers: { task: true, context: false, role: false, format: true, limit: false } }));
+  it('maps a router0 success to source nova and recomputes passed from the booleans', () => {
+    const o = outcomeFromResult(g1, 'p', ok({ provider: 'router0', passed: true, leversHit: 5, levers: { task: true, context: false, role: false, format: true, limit: false } }));
     expect(o).toMatchObject({ source: 'nova', demo: false, leversHit: 2, passed: false });
   });
 

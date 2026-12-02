@@ -78,7 +78,7 @@ export function createFakeServer(remaining = 10): FakeServer {
         } else {
           const levers = m.data.levers ?? { task: true, context: true, role: true, format: true, limit: true };
           const hit = countHit(levers);
-          data = { reply: 'A real reply.', tip: 'A real tip.', provider: 'openrouter', model: 'google/gemini-2.5-flash-lite', ...m.data, levers, leversHit: hit, passed: hit >= 4 };
+          data = { reply: 'A real reply.', tip: 'A real tip.', provider: 'router0', model: 'claude-haiku-4-5', ...m.data, levers, leversHit: hit, passed: hit >= 4 };
         }
         return res(200, { ok: true, data, energy: { ...s.energy } });
       }

@@ -13,7 +13,7 @@ cached one is reported as a rejected duplicate.
 
 Budget: bank calls consume no device energy and are NOT charged to the server's daily
 global ceiling (``GLITCH_GLOBAL_DAILY_CAP``) — they count against nothing but the admin's
-OpenRouter key (spec: "counts against nothing but the admin's OpenRouter key"). The
+router0 key (spec: "counts against nothing but the admin's router0 key"). The
 spend guard here is ``--max-calls`` (default 20 provider calls per run, retries and
 regenerations included); generation stops when it is reached and the run exits 1.
 
@@ -75,11 +75,9 @@ FATAL_STATUSES = frozenset(
 
 # USD per 1M tokens (input, output) for the configured slugs — an ESTIMATE for the report.
 PRICES_PER_M: dict[str, tuple[float, float]] = {
+    "claude-haiku-4-5": (1.00, 5.00),
     "claude-haiku-5-5": (0.10, 0.50),
     "claude-opus-5-5": (4.00, 20.00),
-    "google/gemini-3.1-flash-lite": (0.25, 1.50),
-    "google/gemini-2.5-flash-lite": (0.10, 0.40),
-    "openai/gpt-4o-mini": (0.15, 0.60),
     "glitch/demo-nova": (0.0, 0.0),
 }
 
@@ -204,7 +202,6 @@ async def _one_variation(
         request_id = new_request_id()
         opts = ScenarioOptions(
             max_tokens=options.max_tokens,
-            temperature=options.temperature,
             timeout_s=options.timeout_s,
             deadline_s=options.deadline_s,
             max_attempts=max(1, min(options.max_attempts, provider.remaining)),
@@ -461,7 +458,7 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     )
     p.add_argument(
         "--provider",
-        choices=["auto", "anthropic", "openrouter", "fake"],
+        choices=["auto", "router0", "fake"],
         default=None,
         help="default: GLITCH_LLM_PROVIDER",
     )
@@ -523,19 +520,14 @@ def main(
         return 2
     try:
         cfg = effective_settings(settings or Settings(), args)
-        if cfg.llm_provider == "anthropic" and not cfg.has_anthropic_key:
+        if cfg.llm_provider == "router0" and not cfg.has_llm_key:
             raise ConfigError(
-                "--provider anthropic but GLITCH_ANTHROPIC_API_KEY is missing — add it to .env"
-            )
-        if cfg.llm_provider == "openrouter" and not cfg.has_openrouter_key:
-            raise ConfigError(
-                "--provider openrouter but GLITCH_OPENROUTER_API_KEY is missing — add it to .env"
+                "--provider router0 but GLITCH_LLM_API_KEY is missing — add it to .env"
             )
         llm = provider or build_provider(cfg)
         if llm.name == "fake" and not (args.dry_run or args.allow_demo):
             raise ConfigError(
-                "refusing to build the bank with the demo provider (no GLITCH_ANTHROPIC_API_KEY or "
-                "GLITCH_OPENROUTER_API_KEY / "
+                "refusing to build the bank with the demo provider (no GLITCH_LLM_API_KEY / "
                 "GLITCH_LLM_PROVIDER=fake) — add the key, or use --dry-run"
             )
         store = make_store(cfg, gcs_client=gcs_client)

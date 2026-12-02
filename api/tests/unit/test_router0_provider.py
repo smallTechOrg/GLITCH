@@ -1,4 +1,4 @@
-"""OpenRouterProvider over httpx.MockTransport (recorded-shape responses, no network)."""
+"""Router0Provider over httpx.MockTransport (recorded-shape responses, no network)."""
 
 from __future__ import annotations
 
@@ -19,12 +19,12 @@ from glitch_api.llm.base import (
     LLMRequest,
     LLMTimeoutError,
 )
-from glitch_api.llm.openrouter import AUTH_MESSAGE, MODEL_MESSAGE, OpenRouterProvider
+from glitch_api.llm.router0 import AUTH_MESSAGE, MODEL_MESSAGE, Router0Provider
 from glitch_api.schemas.freewrite import FREEWRITE_SCHEMA
 
-TEST_KEY = "sk-or-v1-TESTKEYDONOTUSE0000000000000000"
-PRIMARY = "google/gemini-2.5-flash-lite"
-FALLBACK = "openai/gpt-4o-mini"
+TEST_KEY = "r0-TESTKEYDONOTUSE0000000000000000"
+PRIMARY = "claude-haiku-4-5"
+SERVED = "claude-haiku-4-5-20251001"
 
 
 def _completion(content: Any, model: str = PRIMARY, usage: dict | None = None) -> dict[str, Any]:
@@ -51,7 +51,7 @@ def _request(**overrides: Any) -> LLMRequest:
 
 @pytest.fixture
 def make_provider(make_settings):
-    def _make(handler, **overrides: Any) -> tuple[OpenRouterProvider, list[httpx.Request]]:
+    def _make(handler, **overrides: Any) -> tuple[Router0Provider, list[httpx.Request]]:
         seen: list[httpx.Request] = []
 
         async def wrapped(request: httpx.Request) -> httpx.Response:
@@ -61,65 +61,79 @@ def make_provider(make_settings):
                 result = await result
             return result
 
-        settings = make_settings(llm_provider="openrouter", openrouter_api_key=TEST_KEY, **overrides)
-        return OpenRouterProvider(settings, transport=httpx.MockTransport(wrapped)), seen
+        settings = make_settings(llm_provider="router0", llm_api_key=TEST_KEY, **overrides)
+        return Router0Provider(settings, transport=httpx.MockTransport(wrapped)), seen
 
     return _make
 
 
-async def test_openrouter_sends_one_request_with_headers_fallbacks_and_schema(make_provider) -> None:
+async def test_router0_sends_one_plain_openai_compatible_request(make_provider) -> None:
     provider, seen = make_provider(lambda r: httpx.Response(200, json=_completion("{}")))
     await provider.complete(_request())
 
     assert len(seen) == 1
     req = seen[0]
-    assert str(req.url) == "https://openrouter.ai/api/v1/chat/completions"
+    assert str(req.url) == "https://api.router0.smalltech.in/v1/chat/completions"
     assert req.headers["authorization"] == f"Bearer {TEST_KEY}"
-    assert req.headers["x-title"] == "GLITCH"
-    assert req.headers["http-referer"] == "https://smalltechorg.github.io/GLITCH/"
+    assert "x-title" not in req.headers and "http-referer" not in req.headers
     body = json.loads(req.content)
-    assert body["models"] == [PRIMARY, FALLBACK]
+    assert set(body) == {"model", "messages", "max_tokens", "response_format"}
     assert body["model"] == PRIMARY
     assert body["max_tokens"] == 700
-    assert body["temperature"] == 0.4
-    assert body["provider"] == {"require_parameters": True}
     assert body["response_format"]["type"] == "json_schema"
     assert body["response_format"]["json_schema"]["schema"] == FREEWRITE_SCHEMA
     assert body["response_format"]["json_schema"]["strict"] is True
     assert body["messages"] == [{"role": "system", "content": "sys"}, {"role": "user", "content": "hi"}]
 
 
-async def test_openrouter_bounds_max_tokens_by_settings(make_provider) -> None:
+async def test_router0_never_sends_temperature(make_provider) -> None:
+    """claude-haiku-5-5 rejects it upstream ("temperature is deprecated for this model")."""
+    provider, seen = make_provider(lambda r: httpx.Response(200, json=_completion("{}")))
+    await provider.complete(_request())
+    assert "temperature" not in json.loads(seen[0].content)
+    assert "temperature" not in LLMRequest.model_fields
+
+
+async def test_router0_uses_base_url_and_model_from_settings(make_provider) -> None:
+    provider, seen = make_provider(
+        lambda r: httpx.Response(200, json=_completion("{}")),
+        llm_base_url="http://gateway.test/v1/",
+        llm_model="claude-sonnet-5-5",
+    )
+    await provider.complete(_request())
+    assert str(seen[0].url) == "http://gateway.test/v1/chat/completions"
+    assert json.loads(seen[0].content)["model"] == "claude-sonnet-5-5"
+
+
+async def test_router0_bounds_max_tokens_by_settings(make_provider) -> None:
     provider, seen = make_provider(lambda r: httpx.Response(200, json=_completion("{}")), llm_max_output_tokens=120)
     await provider.complete(_request(max_tokens=700))
     assert json.loads(seen[0].content)["max_tokens"] == 120
 
 
-async def test_openrouter_json_object_mode_and_no_fallbacks(make_provider) -> None:
+async def test_router0_json_object_mode(make_provider) -> None:
     provider, seen = make_provider(
         lambda r: httpx.Response(200, json=_completion("{}")),
-        openrouter_response_format="json_object",
-        openrouter_fallback_models="",
+        llm_response_format="json_object",
     )
     await provider.complete(_request())
     body = json.loads(seen[0].content)
     assert body["response_format"] == {"type": "json_object"}
-    assert "models" not in body
 
 
-async def test_openrouter_reads_model_used_and_usage(make_provider) -> None:
+async def test_router0_reads_model_used_and_usage(make_provider) -> None:
     provider, _ = make_provider(
-        lambda r: httpx.Response(200, json=_completion('{"a":1}', model=FALLBACK, usage={"prompt_tokens": 11, "completion_tokens": 7}))
+        lambda r: httpx.Response(200, json=_completion('{"a":1}', model=SERVED, usage={"prompt_tokens": 11, "completion_tokens": 7}))
     )
     result = await provider.complete(_request())
     assert result.text == '{"a":1}'
     assert result.model_requested == PRIMARY
-    assert result.model_used == FALLBACK
+    assert result.model_used == SERVED
     assert (result.prompt_tokens, result.completion_tokens) == (11, 7)
-    assert result.provider == "openrouter"
+    assert result.provider == "router0"
 
 
-async def test_openrouter_missing_usage_defaults_to_zero(make_provider) -> None:
+async def test_router0_missing_usage_defaults_to_zero(make_provider) -> None:
     provider, _ = make_provider(lambda r: httpx.Response(200, json={"choices": [{"message": {"content": "x"}}]}))
     result = await provider.complete(_request())
     assert (result.prompt_tokens, result.completion_tokens) == (0, 0)
@@ -139,7 +153,7 @@ async def test_openrouter_missing_usage_defaults_to_zero(make_provider) -> None:
         (503, "not json", LLMProviderError, None),
     ],
 )
-async def test_openrouter_maps_http_errors(make_provider, status, payload, exc_type, message) -> None:
+async def test_router0_maps_http_errors(make_provider, status, payload, exc_type, message) -> None:
     def handler(r: httpx.Request) -> httpx.Response:
         if isinstance(payload, str):
             return httpx.Response(status, text=payload)
@@ -156,23 +170,21 @@ async def test_openrouter_maps_http_errors(make_provider, status, payload, exc_t
     assert TEST_KEY not in str(info.value)
 
 
-async def test_openrouter_404_no_endpoint_for_parameters_is_actionable(make_provider) -> None:
-    provider, _ = make_provider(
-        lambda r: httpx.Response(404, json={"error": {"message": "No endpoints found that can handle the requested parameters."}})
-    )
+async def test_router0_upstream_rejection_is_provider_error(make_provider) -> None:
+    payload = {"error": {"code": "upstream_rejected_request", "message": "meshapi: bad request", "type": "invalid_request_error"}}
+    provider, _ = make_provider(lambda r: httpx.Response(400, json=payload))
     with pytest.raises(LLMProviderError) as info:
         await provider.complete(_request())
-    assert not isinstance(info.value, LLMModelNotFoundError)
-    assert "json_object" in info.value.message
+    assert info.value.message == "router0 returned HTTP 400"
 
 
-async def test_openrouter_200_with_error_object_is_provider_error(make_provider) -> None:
+async def test_router0_200_with_error_object_is_provider_error(make_provider) -> None:
     provider, _ = make_provider(lambda r: httpx.Response(200, json={"error": {"message": "upstream failed", "code": 502}}))
     with pytest.raises(LLMProviderError):
         await provider.complete(_request())
 
 
-async def test_openrouter_read_timeout_maps_to_ai_timeout(make_provider) -> None:
+async def test_router0_read_timeout_maps_to_ai_timeout(make_provider) -> None:
     def handler(r: httpx.Request) -> httpx.Response:
         raise httpx.ReadTimeout("slow", request=r)
 
@@ -183,7 +195,7 @@ async def test_openrouter_read_timeout_maps_to_ai_timeout(make_provider) -> None
     assert info.value.outcome == "timeout"
 
 
-async def test_openrouter_total_budget_enforced_on_slow_upstream(make_provider) -> None:
+async def test_router0_total_budget_enforced_on_slow_upstream(make_provider) -> None:
     async def handler(r: httpx.Request) -> httpx.Response:
         await asyncio.sleep(1.0)
         return httpx.Response(200, json=_completion("{}"))
@@ -196,7 +208,7 @@ async def test_openrouter_total_budget_enforced_on_slow_upstream(make_provider) 
     assert loop.time() - start < 0.5
 
 
-async def test_openrouter_network_error_is_provider_error(make_provider) -> None:
+async def test_router0_network_error_is_provider_error(make_provider) -> None:
     def handler(r: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("refused", request=r)
 
@@ -215,19 +227,19 @@ async def test_openrouter_network_error_is_provider_error(make_provider) -> None
         {"choices": [{"message": {}}]},
     ],
 )
-async def test_openrouter_empty_or_missing_content_is_invalid_output(make_provider, payload) -> None:
+async def test_router0_empty_or_missing_content_is_invalid_output(make_provider, payload) -> None:
     provider, _ = make_provider(lambda r: httpx.Response(200, json=payload))
     with pytest.raises(LLMInvalidOutputError) as info:
         await provider.complete(_request())
     assert info.value.code == "AI_INVALID_OUTPUT"
 
 
-async def test_openrouter_non_json_200_body_is_invalid_output(make_provider) -> None:
+async def test_router0_non_json_200_body_is_invalid_output(make_provider) -> None:
     provider, _ = make_provider(lambda r: httpx.Response(200, text="<html>oops</html>"))
     with pytest.raises(LLMInvalidOutputError):
         await provider.complete(_request())
 
 
-def test_openrouter_refuses_to_build_without_key(make_settings) -> None:
+def test_router0_refuses_to_build_without_key(make_settings) -> None:
     with pytest.raises(LLMAuthError):
-        OpenRouterProvider(make_settings(llm_provider="fake"))
+        Router0Provider(make_settings(llm_provider="fake"))

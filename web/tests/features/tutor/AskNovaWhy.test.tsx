@@ -172,7 +172,7 @@ describe('cache miss (costs 1 energy)', () => {
 
 describe('cache hit (free)', () => {
   it('server cached:true → "FREE · NOVA ALREADY KNEW THIS"; a real provider has no DEMO tag', async () => {
-    serve(() => json(200, { ok: true, data: { ...DATA, cached: true, provider: 'openrouter' }, energy: { ...ENERGY, remaining: 10 } }));
+    serve(() => json(200, { ok: true, data: { ...DATA, cached: true, provider: 'router0' }, energy: { ...ENERGY, remaining: 10 } }));
     const { onExplained } = await mount();
     await tapChip();
     await settle();

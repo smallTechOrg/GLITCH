@@ -11,7 +11,7 @@ REQUEST = {"event": "request", "route": "/v1/freewrite/evaluate", "status": 200,
 LLM_CALL = {
     "event": "llm_call",
     "request_id": "abc",
-    "model": "google/gemini-2.5-flash-lite",
+    "model": "claude-haiku-4-5",
     "latency_ms": 812.5,
     "prompt_tokens": 420,
     "completion_tokens": 95,
@@ -54,13 +54,14 @@ def test_check_logs_flags_learner_fields_uuids_and_keys() -> None:
     entries = [
         {**REQUEST, "prompt": "x"},
         {**REQUEST, "note": "3f2b8c1e-9a4d-4e7b-8c2a-1d5e6f7a8b9c"},
-        {**REQUEST, "note": "sk-or-v1-abcdefabcdef1234"},
+        {**REQUEST, "note": "sk-abcdefabcdef1234"},
+        {**REQUEST, "note": "Authorization: Bearer abcdefabcdef1234"},
         LLM_CALL,
     ]
     failures, _ = check(_lines(*entries), forbidden=[])
     assert any("forbidden field(s) ['prompt']" in f for f in failures)
     assert any("raw UUID" in f for f in failures)
-    assert any("OpenRouter key" in f for f in failures)
+    assert sum("API key / bearer token" in f for f in failures) == 2
 
 
 def test_check_logs_flags_non_json_lines() -> None:

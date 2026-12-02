@@ -31,7 +31,8 @@ def test_moderation_blocks_prompt_delimiter_leak() -> None:
 
 
 def test_moderation_blocks_key_shaped_strings() -> None:
-    assert check("my key is sk-or-v1-abcdef0123456789").category == "secret_leak"
+    assert check("my key is sk-proj-abcdef0123456789").category == "secret_leak"
+    assert check("Authorization: Bearer abcdef0123456789xyz").category == "secret_leak"
 
 
 def test_moderation_verdict_never_contains_matched_text() -> None:

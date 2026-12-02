@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 FAKE_MODEL_SLUG = "glitch/demo-nova"
 
 Purpose = Literal["freewrite_eval", "scenario_gen", "explain"]
-ProviderName = Literal["anthropic", "openrouter", "fake"]
+ProviderName = Literal["router0", "fake"]
 LLMOutcome = Literal["ok", "timeout", "provider_error", "invalid_output", "moderated"]
 
 
@@ -35,7 +35,6 @@ class LLMRequest(BaseModel):
     json_schema: dict[str, Any] | None = None  # JSON Schema of the expected object, or None
     schema_name: str = "output"  # response_format.json_schema.name
     max_tokens: int = Field(default=700, gt=0)
-    temperature: float = Field(default=0.4, ge=0.0, le=2.0)
     timeout_s: float = Field(default=7.0, gt=0.0)  # total budget for this one call
 
 
@@ -45,7 +44,7 @@ class LLMResult(BaseModel):
     text: str  # raw assistant content (JSON text when json_schema was given)
     provider: ProviderName  # who actually served it (the fallback chain reports the hop that answered)
     model_requested: str
-    model_used: str  # what the provider actually served (OpenRouter fallback may differ)
+    model_used: str  # what the provider actually served (the gateway reports it)
     prompt_tokens: int = 0
     completion_tokens: int = 0
     latency_ms: float = 0.0

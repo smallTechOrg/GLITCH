@@ -260,7 +260,7 @@ async def test_failures_refund_and_store_nothing(app, client_for, cache_dir, log
     assert provider.calls == 1, "never retried"
     assert not stored(cache_dir).exists()
     req = provider.requests[0]
-    assert (req.purpose, req.max_tokens, req.temperature, req.schema_name) == ("explain", 200, 0.3, "explanation")
+    assert (req.purpose, req.max_tokens, req.schema_name) == ("explain", 200, "explanation")
     assert req.json_schema is not None and req.json_schema["required"] == ["text", "tip"]
     calls = [e for e in read_log(log_path) if e.get("event") == "llm_call"]
     assert len(calls) == 1 and calls[0]["cache"] == "miss" and calls[0]["error_code"] == code

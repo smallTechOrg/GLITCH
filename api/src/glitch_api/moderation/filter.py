@@ -32,7 +32,7 @@ _URL = re.compile(
 # Output-shape patterns that must never reach a learner (prompt/infrastructure leaks).
 _BLOCK_PATTERNS: Final[tuple[tuple[str, re.Pattern[str]], ...]] = (
     ("prompt_leak", re.compile(r"</?\s*learner_prompt\s*>", re.IGNORECASE)),
-    ("secret_leak", re.compile(r"\bsk-or-[A-Za-z0-9-]{8,}")),
+    ("secret_leak", re.compile(r"\bsk-[A-Za-z0-9_-]{12,}|(?i:bearer)\s+[A-Za-z0-9._~+/=-]{12,}")),
 )
 
 

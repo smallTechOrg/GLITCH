@@ -4,7 +4,7 @@
 // network failure shows the OFFLINE banner and scores with the offline check, a strong prompt
 // passes, and AI energy falls only on successful evaluations.
 //
-// GLITCH_E2E_EXPECT_PROVIDER=fake asserts the demo provider's exact verdict; =openrouter
+// GLITCH_E2E_EXPECT_PROVIDER=fake asserts the demo provider's exact verdict; =router0
 // asserts structure (n/5, DEMO tag absent) — "plants" must still fail and the 5/5 fixture pass.
 import type { Page } from '@playwright/test';
 import type { HeroId } from '../src/contracts/ids';

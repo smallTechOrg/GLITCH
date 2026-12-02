@@ -28,7 +28,7 @@ header was sent.
 
 ## `GET /health` (alias `/healthz`)
 `/health` is canonical — Cloud Run's front end reserves `/healthz` and answers it with its own 404. `/healthz` stays for local tools and tests.
-`200 {"ok":true,"data":{"status":"ok","provider":"fake"|"openrouter","model":"<slug>","env":"dev"|"prod","version":"<pkg version>"}}`.
+`200 {"ok":true,"data":{"status":"ok","provider":"fake"|"router0","model":"<slug>","env":"dev"|"prod","version":"<pkg version>"}}`.
 Never touches the provider.
 
 ## `GET /v1/energy`
@@ -43,11 +43,11 @@ Success `200`:
 ```json
 { "ok": true,
   "data": { "reply": "…", "levers": { "task": true, "context": true, "role": true, "format": true, "limit": false },
-            "leversHit": 4, "passed": true, "tip": "…", "provider": "openrouter", "model": "google/gemini-2.5-flash-lite" },
+            "leversHit": 4, "passed": true, "tip": "…", "provider": "router0", "model": "claude-haiku-4-5" },
   "energy": { "remaining": 9, "limit": 10, "resetsAt": "…" } }
 ```
 Rules: `leversHit` = count of true; `passed` = `leversHit >= 4`; `reply` ≤ 1 200 chars;
-`tip` ≤ 200 chars; `model` = the model OpenRouter actually used. Device energy is charged
+`tip` ≤ 200 chars; `model` = the model router0 reports it actually used. Device energy is charged
 only on success; the global budget is charged on every provider call. Nothing in the
 request is stored or logged (only `prompt_chars`).
 
@@ -181,7 +181,7 @@ Success `200`:
 { "ok": true,
   "data": { "text": "That sentence is true: labels are the right answers attached to training examples. A fib sounds too sure or mixes up training and testing.",
             "tip": "Before you flag a line, ask: is it too absolute to be true?",
-            "cached": false, "provider": "openrouter" },
+            "cached": false, "provider": "router0" },
   "energy": { "remaining": 9, "limit": 10, "resetsAt": "…" } }
 ```
 Rules:
@@ -202,7 +202,7 @@ Rules:
   energy**, nothing reserved. An invalid stored object counts as a miss and is overwritten.
 - **Miss.** `reserve_device` (0 left → `CAP_DEVICE` 429), then `ensure_global` (spent →
   `CAP_GLOBAL` 503, refund), then `charge_global`. Then ONE provider call (purpose
-  `explain`, `max_tokens` 200, temperature 0.3, timeout `GLITCH_LLM_TIMEOUT_S`, strict
+  `explain`, `max_tokens` 200 (no temperature), timeout `GLITCH_LLM_TIMEOUT_S`, strict
   JSON schema `{text: string, tip: string}`, no app-level retry, no regeneration). Then
   parse → validate → moderate (`moderation/filter.py`) → store (`put`) → serve with
   `cached: false`. Any failure after reserving refunds the device unit (the global unit

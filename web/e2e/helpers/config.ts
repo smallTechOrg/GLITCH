@@ -5,7 +5,7 @@
 //   GLITCH_E2E_API_PORT  API port the E2E backend binds (default 8787)
 //   GLITCH_WEB_PORT      static export server port (default 8090)
 //   GLITCH_WEB_DIST      export dir served, relative to web/ or absolute (default `dist`)
-//   GLITCH_E2E_EXPECT_PROVIDER  `fake` (default) | `openrouter`
+//   GLITCH_E2E_EXPECT_PROVIDER  `fake` (default) | `router0`
 //
 // Artefacts: web/test-results/{api.log,blob-cache,playwright} on the default API port, and
 // web/test-results/<apiPort>/… on any other (see artefactDir) so parallel runs don't collide.

@@ -7,7 +7,7 @@ import pytest
 from glitch_api import __main__ as entry
 from glitch_api import config as config_module
 
-SECRET = "sk-or-v1-THIS-MUST-NEVER-BE-PRINTED"
+SECRET = "r0-THIS-MUST-NEVER-BE-PRINTED"
 
 
 @pytest.fixture(autouse=True)
@@ -27,7 +27,7 @@ def test_bad_enum_value_prints_friendly_error_and_exits_1(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], no_server: list[object]
 ) -> None:
     monkeypatch.setenv("GLITCH_LLM_PROVIDER", "openruoter")
-    monkeypatch.setenv("GLITCH_OPENROUTER_API_KEY", SECRET)
+    monkeypatch.setenv("GLITCH_LLM_API_KEY", SECRET)
 
     assert entry.main() == 1
 
@@ -46,7 +46,7 @@ def test_bad_secret_typed_field_never_echoes_input(
 ) -> None:
     # A non-int port next to a secret: the message names the field, never any input value.
     monkeypatch.setenv("GLITCH_PORT", SECRET)
-    monkeypatch.setenv("GLITCH_OPENROUTER_API_KEY", SECRET)
+    monkeypatch.setenv("GLITCH_LLM_API_KEY", SECRET)
 
     assert entry.main() == 1
 
@@ -59,12 +59,12 @@ def test_bad_secret_typed_field_never_echoes_input(
 def test_startup_check_config_error_still_friendly(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], no_server: list[object]
 ) -> None:
-    monkeypatch.setenv("GLITCH_LLM_PROVIDER", "openrouter")  # no key → ConfigError
+    monkeypatch.setenv("GLITCH_LLM_PROVIDER", "router0")  # no key → ConfigError
 
     assert entry.main() == 1
 
     err = capsys.readouterr().err
-    assert err.startswith("GLITCH API config error: GLITCH_LLM_PROVIDER=openrouter")
+    assert err.startswith("GLITCH API config error: GLITCH_LLM_PROVIDER=router0")
     assert no_server == []
 
 

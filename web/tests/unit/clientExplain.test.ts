@@ -39,8 +39,8 @@ describe('explainMistake', () => {
   });
 
   it('passes a cached hit through (cached: true)', async () => {
-    const { f } = fakeFetch(() => jsonResponse(200, { ok: true, data: { ...data, cached: true, provider: 'openrouter' }, energy }));
-    await expect(client(f).explainMistake(req)).resolves.toMatchObject({ ok: true, data: { cached: true, provider: 'openrouter' } });
+    const { f } = fakeFetch(() => jsonResponse(200, { ok: true, data: { ...data, cached: true, provider: 'router0' }, energy }));
+    await expect(client(f).explainMistake(req)).resolves.toMatchObject({ ok: true, data: { cached: true, provider: 'router0' } });
   });
 
   it('accepts an answer served through router0 (provider: router0)', async () => {
