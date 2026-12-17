@@ -2,13 +2,22 @@
 // the GLITCH title in the pixel font, deep links render, and the backend answers the page
 // origin through CORS — including the X-Glitch-Device preflight the real client sends.
 import { test, expect, waitForApp, PIXEL_FONT } from './helpers/fixtures';
+import { WEB_URL } from './helpers/config';
 
 test('loads / on a fresh device and shows the GLITCH title', async ({ page }) => {
   await page.goto('./');
   await expect(page).toHaveTitle(/GLITCH/);
   await waitForApp(page);
-  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page.getByTestId('welcome-screen')).toBeVisible();
+  await expect(page).toHaveURL(WEB_URL); // Welcome is served at the root, no redirect
   await expect(page.getByText('GLITCH', { exact: true }).first()).toBeVisible();
+});
+
+test('old /welcome links land on the root', async ({ page }) => {
+  await page.goto('./welcome');
+  await waitForApp(page);
+  await expect(page.getByTestId('welcome-screen')).toBeVisible();
+  await expect(page).toHaveURL(WEB_URL);
 });
 
 test('applies the bundled Press Start 2P pixel font', async ({ page }) => {

@@ -3,7 +3,7 @@ import { GAME_IDS, MODULE_IDS, STEP_IDS, moduleOfGame, parseGameId, parseModuleI
 import { GAMES } from '@/games/registry';
 import { GAME_META, MODULES, gameParams, isGameOfModule, moduleParams, stepsOf } from '@/content/modules';
 import { HEROES, NPCS, POWER_ICON } from '@/content/heroes';
-import { stepHref, showsTopBar } from '@/contracts/routes';
+import { isWelcome, stepHref, showsTopBar } from '@/contracts/routes';
 import { FreeWriteRound } from '@/features/freewrite/FreeWriteRound';
 import { STATE_STORAGE_KEY, DEVICE_STORAGE_KEY, displayName } from '@/contracts/state';
 
@@ -49,10 +49,14 @@ describe('scaffold smoke', () => {
     expect(stepHref('m1h')).toBe('/module/1/hero');
     expect(stepHref('m3s')).toBe('/module/3/story');
     expect(stepHref('m4g2')).toBe('/module/4/game/m4g2');
-    expect(showsTopBar(['welcome'])).toBe(false);
-    expect(showsTopBar(['module', '[mod]', 'story'])).toBe(false);
-    expect(showsTopBar(['module', '[mod]', 'game', '[game]'])).toBe(true);
-    expect(showsTopBar([])).toBe(true);
+    expect(showsTopBar([], false)).toBe(false); // `/` before onboarding is Welcome
+    expect(showsTopBar([], true)).toBe(true); // … and Home after
+    expect(showsTopBar(['welcome'], true)).toBe(false); // old /welcome path, mid-redirect
+    expect(showsTopBar(['module', '[mod]', 'story'], true)).toBe(false);
+    expect(showsTopBar(['module', '[mod]', 'game', '[game]'], true)).toBe(true);
+    expect(showsTopBar(['settings'], false)).toBe(true);
+    expect(isWelcome([], false)).toBe(true);
+    expect(isWelcome([], true)).toBe(false);
   });
 
   it('carries v3 hero powers and NPC names', () => {

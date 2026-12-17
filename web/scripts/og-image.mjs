@@ -4,14 +4,14 @@
 // 1200×630 → web/public/og-image.png. Run it against a served export:
 //   cd web && npx expo export --platform web && node scripts/serve-export.mjs   (terminal 1)
 //   cd web && node scripts/og-image.mjs [url]                                   (terminal 2)
-// url defaults to http://127.0.0.1:$GLITCH_WEB_PORT/welcome (port 8090). Reduced motion keeps
+// url defaults to http://127.0.0.1:$GLITCH_WEB_PORT/ (port 8090; a fresh browser sees Welcome). Reduced motion keeps
 // the logo and the sprites still, so the image does not depend on the moment it is taken.
 import { chromium } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const OUT = fileURLToPath(new URL('../public/og-image.png', import.meta.url));
-const URL_ARG = process.argv[2] ?? `http://127.0.0.1:${process.env.GLITCH_WEB_PORT ?? 8090}/welcome`;
+const URL_ARG = process.argv[2] ?? `http://127.0.0.1:${process.env.GLITCH_WEB_PORT ?? 8090}/`;
 const W = 1200; // 1.91:1, the size Open Graph and X large cards expect
 const H = 630;
 // Wide enough that the banner reaches its 380 px max height and the cast sits well inside the crop.

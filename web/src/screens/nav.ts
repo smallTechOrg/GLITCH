@@ -2,7 +2,7 @@
 import { Platform } from 'react-native';
 import { router } from 'expo-router';
 import type { Href } from 'expo-router';
-import { HOME_HREF, WELCOME_HREF, completeHref, stepHref } from '../contracts/routes';
+import { HOME_HREF, completeHref, stepHref } from '../contracts/routes';
 import type { FlowTarget } from '../engine/progression';
 import { logOut } from '../state/actions';
 
@@ -14,10 +14,11 @@ export function goHome(): void {
   router.navigate(HOME_HREF);
 }
 
-/** LOG OUT: park this player (state/actions.ts) and go to Welcome; replace, so Back can't return. */
+/** LOG OUT: park this player (state/actions.ts) and go to `/`, which shows Welcome again;
+ *  replace, so Back can't return. */
 export function goLogOut(): void {
   logOut();
-  router.replace(WELCOME_HREF);
+  router.replace(HOME_HREF);
 }
 
 /** v3 `advance()` target → route. */

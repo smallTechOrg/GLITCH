@@ -195,8 +195,9 @@ GLITCH/                                  # repo root — config, spec, docs only
     ├── scripts/icons.mjs                # no deps: the wordmark's G as pixel art → favicon, touch icon, app/adaptive/splash icons
     ├── app/                             # Expo Router routes — thin wrappers, scaffold-owned
     │   ├── _layout.tsx                  # fonts, store hydration gate, ToastHost, TopBar, wipe transition
-    │   ├── index.tsx                    # → HomeScreen (redirects to /welcome if not onboarded)
-    │   ├── welcome.tsx  settings.tsx  +not-found.tsx
+    │   ├── index.tsx                    # → WelcomeScreen until onboarded, then HomeScreen (both at /)
+    │   ├── welcome.tsx                  # redirect → / (old links)
+    │   ├── settings.tsx  +not-found.tsx
     │   └── module/[mod]/{hero,story,complete}.tsx, module/[mod]/game/[game].tsx   # generateStaticParams for all ids
     ├── src/
     │   ├── contracts/                   # FROZEN in Phase 1 (see ## Contracts)
