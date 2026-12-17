@@ -3,7 +3,9 @@
 //  - dist/index.html exists and contains GLITCH
 //  - dist/.nojekyll exists (GitHub Pages must serve /_expo/)
 //  - every /_expo/... asset referenced by any exported HTML exists and is non-empty
-////  - the Press Start 2P font file is in dist/
+//  - the Press Start 2P font file is in dist/
+//  - every page has the link-preview tags (og:url and og:image on the dist/CNAME domain,
+//    twitter:card) and dist/og-image.png is a 1200×630 PNG (app/+html.tsx, scripts/og-image.mjs)
 //  - every route is pre-rendered (welcome, settings, 4×hero/story/complete, 9 game deep links)
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -29,10 +31,25 @@ if (!existsSync(index)) fail('dist/index.html missing');
 else if (!readFileSync(index, 'utf8').includes('GLITCH')) fail('dist/index.html does not contain "GLITCH"');
 if (!existsSync(join(DIST, '.nojekyll'))) fail('dist/.nojekyll missing (copy web/public/.nojekyll)');
 
+const cnameFile = join(DIST, 'CNAME');
+const domain = existsSync(cnameFile) ? readFileSync(cnameFile, 'utf8').trim() : '';
+if (!domain) fail('dist/CNAME missing or empty (copy web/public/CNAME)');
+const OG_IMAGE = 'og-image.png';
+const ogImageUrl = `https://${domain}/${OG_IMAGE}`;
+const shareTags = [`property="og:url" content="https://${domain}/"`, `property="og:image" content="${ogImageUrl}"`, 'name="twitter:card" content="summary_large_image"'];
+const ogImage = join(DIST, OG_IMAGE);
+if (!existsSync(ogImage)) fail(`dist/${OG_IMAGE} missing (make it with scripts/og-image.mjs)`);
+else {
+  const png = readFileSync(ogImage);
+  const size = png.length < 24 ? 'unreadable' : `${png.readUInt32BE(16)}×${png.readUInt32BE(20)}`;
+  if (png.toString('latin1', 1, 4) !== 'PNG' || size !== '1200×630') fail(`dist/${OG_IMAGE} must be a 1200×630 PNG, got ${size}`);
+}
+
 const htmlFiles = files.filter((f) => f.endsWith('.html'));
 let assetRefs = 0;
 for (const html of htmlFiles) {
   const text = readFileSync(html, 'utf8');
+  for (const tag of shareTags) if (!text.includes(`<meta ${tag}`)) fail(`${rel(html)} lacks <meta ${tag}>`);
   for (const m of text.matchAll(/(?:src|href)="([^"]+)"/g)) {
     const ref = m[1];
     if (!ref.startsWith('/_expo/')) continue;
@@ -65,5 +82,5 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(
-  `check-export: OK — ${htmlFiles.length} HTML pages, ${assetRefs} /_expo/ asset refs, font ${rel(fonts[0])}, ${routes.length} routes pre-rendered, .nojekyll present`,
+  `check-export: OK — ${htmlFiles.length} HTML pages, ${assetRefs} /_expo/ asset refs, font ${rel(fonts[0])}, ${routes.length} routes pre-rendered, .nojekyll present, share image ${ogImageUrl}`,
 );

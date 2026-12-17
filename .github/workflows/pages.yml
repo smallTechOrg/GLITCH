@@ -1,4 +1,6 @@
-# Build the web export and deploy it to GitHub Pages at https://glitch.smalltech.in/ (custom domain, web/public/CNAME)
+# Build the web export and deploy it to GitHub Pages at https://glitch.smalltech.in/. The custom domain
+# is set in the repo's Pages settings (Actions deploys ignore a CNAME file); web/public/CNAME names
+# it for check-export, which checks the link-preview URLs against it.
 # (spec/architecture.md → Deploy). Uses the repo variable GLITCH_API_URL (the Cloud Run URL);
 # Settings → Pages → Source = "GitHub Actions". Setup: README → Deploy.
 name: Deploy web to GitHub Pages
