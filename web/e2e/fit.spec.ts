@@ -5,11 +5,13 @@ import type { Page } from '@playwright/test';
 import { GAME_IDS, moduleOfGame, type GameId } from '../src/contracts/ids';
 import { stepsOf } from '../src/content/modules';
 
-// The pixel font is wide, so on phones smaller than 390×844 the game body scrolls as a last resort.
+// GLITCH is played on desktop computers: common laptop screens, down to 1280×720, plus a
+// 1920×1080 laptop at 125 % Windows scaling (a 1536×730 browser area at 1.25 device pixels per
+// CSS pixel), where the pixel font is sized differently to stay on the screen's pixel grid.
 const VIEWPORTS = [
-  { width: 1366, height: 768 },
-  { width: 1280, height: 720 },
-  { width: 390, height: 844 },
+  { width: 1366, height: 768, dpr: 1 },
+  { width: 1280, height: 720, dpr: 1 },
+  { width: 1536, height: 730, dpr: 1.25 },
 ];
 
 const SHOTS = process.env.GLITCH_FIT_SHOTS;
@@ -46,9 +48,28 @@ async function check(page: Page, name: string): Promise<void> {
   await page.waitForTimeout(450);
   if (SHOTS) {
     const size = page.viewportSize();
-    await page.screenshot({ path: `${SHOTS}/${size?.width}x${size?.height}-${name}.png` });
+    const dpr = await page.evaluate(() => window.devicePixelRatio);
+    await page.screenshot({ path: `${SHOTS}/${size?.width}x${size?.height}${dpr === 1 ? '' : `@${dpr}x`}-${name}.png` });
   }
   expect.soft(await overflow(page), name).toEqual([]);
+  expect.soft(await offGrid(page), `${name}: text off the pixel grid`).toEqual([]);
+}
+
+/** Visible text whose size in physical pixels is not a multiple of 8 (the pixel font would blur). */
+async function offGrid(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out = new Set<string>();
+    const dpr = window.devicePixelRatio;
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *'))) {
+      const own = Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? '').trim());
+      if (!own || el.tagName === 'STYLE' || el.tagName === 'SCRIPT') continue;
+      const st = getComputedStyle(el);
+      if (st.display === 'none' || st.visibility === 'hidden' || !/PressStart/i.test(st.fontFamily)) continue;
+      const px = parseFloat(st.fontSize) * dpr;
+      if (Math.abs(px / 8 - Math.round(px / 8)) > 0.01) out.add(`${px}px "${(el.textContent ?? '').trim().slice(0, 30)}"`);
+    }
+    return [...out];
+  });
 }
 
 /** A saved game with every step done except the given ones, opening any game as a first play. */
@@ -86,9 +107,9 @@ async function openGame(page: Page, id: GameId): Promise<void> {
   await expect(page.getByTestId('brief')).toBeVisible({ timeout: 20_000 });
 }
 
-for (const viewport of VIEWPORTS) {
-  test.describe(`fits ${viewport.width}x${viewport.height}`, () => {
-    test.use({ viewport });
+for (const { dpr, ...viewport } of VIEWPORTS) {
+  test.describe(`fits ${viewport.width}x${viewport.height}${dpr === 1 ? '' : `@${dpr}x`}`, () => {
+    test.use({ viewport, deviceScaleFactor: dpr });
 
     for (const id of GAME_IDS) {
       test(`${id}: brief and game`, async ({ page }) => {
@@ -223,6 +244,7 @@ for (const viewport of VIEWPORTS) {
       await seed(page, ['m2h', 'm2s', 'm2g1', 'm2g2', 'm1h', 'm1s', 'm1g1', 'm1g2', 'm3h', 'm3s', 'm3g1', 'm3g2', 'm4h', 'm4s', 'm4g1', 'm4g2', 'm4g3']);
       await page.goto('./');
       await expect(page.getByTestId('home-greeting')).toBeVisible({ timeout: 20_000 });
+      if (SHOTS) await page.waitForTimeout(900);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${viewport.width}x${viewport.height}-home.png`, fullPage: true });
       await page.getByTestId('topbar-settings').click();
       await expect(page.getByTestId('settings-screen')).toBeVisible();

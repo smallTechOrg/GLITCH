@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { gameHref } from '../../contracts/routes';
 import { GAME_META } from '../../content/modules';
 import { useGlitchStore } from '../../state/store';
-import { border, colors, fontSize } from '../../theme/tokens';
+import { border, colors, fontSize, shadows } from '../../theme/tokens';
 import { PixelButton } from '../../ui/PixelButton';
 import { PixelText } from '../../ui/PixelText';
 import { goTo } from '../../screens/nav';
@@ -41,7 +41,7 @@ export function ReviewPanel(): React.JSX.Element | null {
 }
 
 const styles = StyleSheet.create({
-  box: { gap: 10, backgroundColor: colors.ln, borderWidth: border.width, borderColor: colors.mu, paddingVertical: 12, paddingHorizontal: 16, marginVertical: 10 },
+  box: { gap: 10, backgroundColor: colors.ln, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.mu, paddingVertical: 12, paddingHorizontal: 16, marginVertical: 10, boxShadow: shadows.panel },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   label: { flex: 1, minWidth: 180 },
 });

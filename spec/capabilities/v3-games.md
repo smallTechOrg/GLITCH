@@ -7,7 +7,7 @@ Game ids and the v3 scoring maths are unchanged; these changes came from playtes
   so saves, routes and the API keep working; a module with progress stays open.
 - **Names:** m1g2 is **Fact or Glitch** (GLITCH tag, "GLITCHES FOUND"; the wire field stays `fib`).
   m2g1 is **Inbox Filter** (sliders FLAG AT SCORE and ALL-CAPS POINTS).
-- **m1g1 is one activity:** emails one per line on the right, SPAM / NOT SPAM bins on the left, drag
+- **m1g1 is one activity:** emails one per line on the left, SPAM / NOT SPAM bins on the right, drag
   sideways (or tap then bin). Calls are unjudged until VERIFY, which fills the verify column beside
   each email; each wrong call costs a heart. Round 1 uses the train emails; round 2 the test emails,
   also revealing the model's call. Then the result screen. Mistake answers are `spam` / `ok` for all.

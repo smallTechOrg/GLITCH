@@ -14,6 +14,7 @@ import {
   type WinRewards,
 } from '../engine/rewards';
 import { useGlitchStore } from './store';
+import { logInSaved, logOut as logOutRule } from './profiles';
 import { toast } from '../ui/toast';
 
 /** Run a rule on a draft of the persisted state, commit it, then show its toasts. */
@@ -36,8 +37,12 @@ export function runDaily(now: Date = new Date()): number {
   return apply((d) => runDailyRule(d, now)).awarded;
 }
 
-/** Welcome: optional nickname (trimmed, ≤20, '' → none), mark onboarded. */
+/**
+ * Welcome: optional nickname (trimmed, ≤20, '' → none), mark onboarded. A nickname that logged
+ * out on this device gets its own progress back (state/profiles.ts); any other starts fresh.
+ */
 export function completeOnboarding(nickname: string | null): void {
+  if (logInSaved(nickname)) return;
   const s = useGlitchStore.getState();
   s.setNickname(nickname);
   s.setOnboarded();
@@ -74,6 +79,11 @@ export function clearFairnessCase(): void {
   useGlitchStore.getState().patch((d) => {
     d.fairnessCases += 1;
   });
+}
+
+/** Top bar → LOG OUT: park this player's progress under their nickname; the app returns to Welcome. */
+export function logOut(now: Date = new Date()): void {
+  logOutRule(now);
 }
 
 /** Settings → Reset progress (store rules: keeps streak, nickname, settings, device id). */

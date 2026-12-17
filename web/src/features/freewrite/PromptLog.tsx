@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useGlitchStore } from '../../state/store';
-import { border, colors, fontSize, layout } from '../../theme/tokens';
+import { border, colors, fontSize, layout, shadows } from '../../theme/tokens';
 import { useFocusRing } from '../../ui/focus';
 import { PixelText } from '../../ui/PixelText';
 import { Tag } from '../../ui/Tag';
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   wrap: { gap: 4 },
   toggle: { minHeight: layout.minTouch, justifyContent: 'center' },
   list: { gap: 6 },
-  entry: { borderWidth: border.thin, borderColor: colors.ln, backgroundColor: colors.deep, padding: 8, gap: 6, minHeight: layout.minTouch },
+  entry: { borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, backgroundColor: colors.deep, padding: 8, gap: 6, minHeight: layout.minTouch, boxShadow: shadows.well },
   entryHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   goal: { flexShrink: 1, flexGrow: 1 },
 });

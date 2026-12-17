@@ -19,5 +19,5 @@ export function Card({ children, accent, style, testID }: CardProps): React.JSX.
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.cd, borderWidth: border.width, borderColor: colors.ln, boxShadow: shadows.card, padding: 20 },
+  card: { backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.card, padding: 20 },
 });

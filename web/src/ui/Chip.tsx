@@ -35,6 +35,6 @@ export function Chip({ label, icon, color = colors.tx, borderColor = colors.ln, 
 }
 
 const styles = StyleSheet.create({
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingHorizontal: 8, borderWidth: border.thin },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingHorizontal: 8, borderWidth: border.thin, borderRadius: border.radius },
   dim: { opacity: 0.45 },
 });

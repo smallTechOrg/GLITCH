@@ -57,18 +57,9 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'chromium', testIgnore: '**/mobile.spec.ts', use: { ...devices['Desktop Chrome'] } },
-    // spec/ui.md → Responsive: no horizontal scroll at 320 px; mobile-first, touch.
-    {
-      name: 'mobile-320',
-      testMatch: '**/mobile.spec.ts',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
-    },
-    {
-      name: 'mobile-360',
-      testMatch: '**/mobile.spec.ts',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
-    },
+    // GLITCH is played on desktop computers only (spec/ui.md → Desktop design pass), so there are
+    // no phone projects; e2e/fit.spec.ts covers the desktop viewports.
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: [
     {

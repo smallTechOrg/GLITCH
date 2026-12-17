@@ -98,10 +98,12 @@ describe('m4g2 Confidence Court', () => {
     expect(api.calls.miss).toEqual([WRONG]);
   });
 
-  it('shows the 26-character short label once placed', async () => {
+  it('shows the statement on one line (ellipsis, never cut mid-word) once placed', async () => {
     await setup();
     await place('a2', 'verify');
-    expect(within(screen.getByTestId('dnd-zone-verify')).getByText('The Eiffel Tower was built')).toBeTruthy();
+    const label = within(screen.getByTestId('dnd-zone-verify')).getByText(/^The Eiffel Tower was built/);
+    expect(label.props.numberOfLines).toBe(1);
+    expect((label.props.children as string).length).toBeGreaterThan(26);
   });
 
   it('three wrong moves → out of hearts; later input is ignored and no win fires', async () => {

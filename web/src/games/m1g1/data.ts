@@ -51,7 +51,7 @@ export const ZONES: readonly ZoneDef[] = [
 
 export const ROUND1_HEAD = 'ROUND 1 · TRAIN IT: MAKE YOUR CALLS';
 export const ROUND2_HEAD = 'ROUND 2 · TEST IT: NEW EMAILS';
-export const CALL_HINT = 'Drag each email left into a bin.';
+export const CALL_HINT = 'Drag each email right into a bin.';
 export const callCount = (n: number, total: number): string => `${n}/${total} CALLED`;
 export const VERIFY_LABEL = 'VERIFY MY CALLS ▶';
 export const NEXT_LABEL = 'Next round ▶';

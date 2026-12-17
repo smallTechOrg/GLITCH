@@ -13,6 +13,9 @@ export type SceneId = 'meadow' | 'lab' | 'forge' | 'city' | 'news' | 'title';
 export type CharFrame = 'idle' | 'blink' | 'talk' | 'think'; // 'think' only for 'n'
 
 export const SCENE_IDS: readonly SceneId[] = ['meadow', 'lab', 'forge', 'city', 'news', 'title'];
+/** Art pixels per layout unit: characters, scenes and icons are drawn at twice the v3 resolution. */
+export const ART_DENSITY = 2;
+// Sizes in layout units; framebuffers are ART_DENSITY times larger.
 export const SCENE_W = 192;
 export const SCENE_H = 80;
 export const CHAR_W = 24;
@@ -20,8 +23,8 @@ export const CHAR_H = 32;
 export const NOVA_H = 28;
 
 // art/characters.ts (A2):  drawCharacter(id: CharacterId, frame?: CharFrame, tick?: number): FrameBuffer
-//                          24×32 (NOVA 24×28). `tick` 0..2 = step of animated frames (NOVA 'think').
-// art/scenes.ts     (A2):  drawScene(id: SceneId, w?: number, h?: number, frame?: 0|1): FrameBuffer // default 192×80
+//                          48×64 (NOVA 48×56). `tick` 0..2 = step of animated frames (NOVA 'think').
+// art/scenes.ts     (A2):  drawScene(id: SceneId, w?: number, h?: number, frame?: 0|1): FrameBuffer // default 192×80 units → 384×160 px
 // art/Icon.tsx:   <Icon name scale outlined? accessibilityLabel? />
 // art/Sprite.tsx: <Sprite id scale frame? animate?: 'bob'|'talk'|'none' outlined? crop?: 'head' />
 // art/Scene.tsx:  <Scene id style ambient?: boolean filter? />   (ambient frames off under reduced motion)

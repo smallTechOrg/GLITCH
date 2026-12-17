@@ -61,11 +61,11 @@ export function MissionBrief({ def, hero, playerName, adaptation, resuming, onCl
 }
 
 const styles = StyleSheet.create({
-  layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 200, alignItems: 'center', justifyContent: 'center', padding: 10, backgroundColor: colors.overlay },
-  card: { width: '100%', maxWidth: 620, maxHeight: '100%', gap: 8, padding: 16, backgroundColor: colors.cd, borderWidth: border.width, borderColor: colors.ac, boxShadow: shadows.paper },
-  section: { marginTop: 6 },
-  step: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  num: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ac },
+  layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 200, alignItems: 'center', justifyContent: 'center', padding: 10, backgroundColor: colors.overlay, boxShadow: `0px 0px 0px 4000px ${colors.overlay}` },
+  card: { width: '100%', maxWidth: 760, maxHeight: '100%', gap: 10, paddingVertical: 20, paddingHorizontal: 24, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ac, boxShadow: shadows.card },
+  section: { marginTop: 8 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  num: { borderRadius: border.radius, width: 28, height: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ac },
   flex: { flex: 1 },
   go: { marginTop: 8, alignSelf: 'stretch' },
 });

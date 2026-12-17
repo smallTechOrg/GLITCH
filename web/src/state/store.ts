@@ -11,6 +11,8 @@ import {
 import { GAME_IDS } from '../contracts/ids';
 import { addSeen, cleanHistoryEntry, cleanNickname, createInitialState, isVariationId, parseStored } from './migrate';
 import { toast } from '../ui/toast';
+// Cycle-safe: profiles.ts only touches the store inside functions, never at import time.
+import { loadProfiles } from './profiles';
 
 export const LOAD_ERROR_TOAST = "Couldn't read saved progress. Starting fresh.";
 
@@ -139,7 +141,11 @@ let hydrating: Promise<void> | null = null;
  */
 export function hydrateStore(): Promise<void> {
   if (!hydrating) {
-    hydrating = Promise.resolve(useGlitchStore.persist.rehydrate())
+    // Parked players load first: the app only shows once `hydrated` is set by the rehydrate below,
+    // so Welcome can always find a returning nickname.
+    hydrating = loadProfiles()
+      .catch(() => undefined)
+      .then(() => useGlitchStore.persist.rehydrate())
       .catch(() => {
         useGlitchStore.setState({ hydrated: true, loadError: 'Storage unreadable' });
       })

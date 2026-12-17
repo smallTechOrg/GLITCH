@@ -1,9 +1,9 @@
 // v3 `metric()` (line 502): label, value%, goal ≥/≤ target, bar with target marker.
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { IconId } from '../contracts/art';
 import { Icon } from '../art/Icon';
-import { border, colors, fontSize } from '../theme/tokens';
+import { border, colors, fontSize, shadows } from '../theme/tokens';
 import { Bar } from './Bar';
 import { PixelText } from './PixelText';
 
@@ -20,14 +20,15 @@ export interface MetricBarProps {
   direction: MetricDirection;
   icon?: IconId;
   unit?: string; // default '%'
+  style?: StyleProp<ViewStyle>;
 }
 
-export function MetricBar({ id, label, value, target, direction, icon = 'target', unit = '%' }: MetricBarProps): React.JSX.Element {
+export function MetricBar({ id, label, value, target, direction, icon = 'target', unit = '%', style }: MetricBarProps): React.JSX.Element {
   const ok = metricOk(value, target, direction);
   const shown = Math.round(value);
   const goal = `goal ${direction > 0 ? '≥' : '≤'}${target}`;
   return (
-    <View testID={`metric-${id}`} accessible accessibilityLabel={`${label} ${shown}${unit}, ${goal}, ${ok ? 'met' : 'not met'}`} style={[styles.box, ok ? styles.ok : null]}>
+    <View testID={`metric-${id}`} accessible accessibilityLabel={`${label} ${shown}${unit}, ${goal}, ${ok ? 'met' : 'not met'}`} style={[styles.box, ok ? styles.ok : null, style]}>
       <View style={styles.row}>
         <Icon name={icon} scale={2} />
         <PixelText size={fontSize.tiny} bold>{label}</PixelText>
@@ -42,7 +43,7 @@ export function MetricBar({ id, label, value, target, direction, icon = 'target'
 }
 
 const styles = StyleSheet.create({
-  box: { paddingVertical: 1, paddingHorizontal: 6, backgroundColor: colors.cd, borderWidth: border.thin, borderColor: colors.ln },
+  box: { justifyContent: 'center', paddingVertical: 1, paddingHorizontal: 6, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   ok: {},
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   spacer: { flex: 1 },

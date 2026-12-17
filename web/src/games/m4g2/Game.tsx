@@ -18,8 +18,8 @@ export function ConfidenceCourtGame({ api, scenario = V3_SCENARIO }: { api: Game
   const renderItem = (it: AnswerItem, ctx: SortItemRenderContext): React.ReactNode => {
     if (ctx.compact) {
       return (
-        <PixelText size={fontSize.tiny} long>
-          {it.short}
+        <PixelText size={fontSize.tiny} long numberOfLines={1}>
+          {it.statement}
         </PixelText>
       );
     }

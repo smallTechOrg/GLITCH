@@ -88,7 +88,7 @@ function HeroCard({ id, selected, narrow, onPress }: { id: HeroId; selected: boo
       <Sprite id={id} scale={narrow ? 2 : 3} animate={selected ? 'bob' : 'none'} />
       <PixelText size={fontSize.small} bold color={h.color}>{h.name}</PixelText>
       <View style={styles.chip}>
-        <Icon name={POWER_ICON[h.power]} scale={1} />
+        <Icon name={POWER_ICON[h.power]} scale={2} />
         <PixelText size={fontSize.tiny} color={colors.ac}>{h.powerName}</PixelText>
       </View>
     </Pressable>
@@ -96,15 +96,15 @@ function HeroCard({ id, selected, narrow, onPress }: { id: HeroId; selected: boo
 }
 
 const styles = StyleSheet.create({
-  page: { alignItems: 'center', gap: 6 },
+  page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
   center: { textAlign: 'center' },
-  cards: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center', alignSelf: 'stretch' },
-  card: { flexGrow: 1, flexBasis: '22%', minWidth: 130, maxWidth: 220, minHeight: layout.minTouch, alignItems: 'center', gap: 2, padding: 4, backgroundColor: colors.cd, borderWidth: border.width, boxShadow: shadows.item },
+  cards: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', alignSelf: 'stretch' },
+  card: { flexGrow: 1, flexBasis: '22%', minWidth: 130, maxWidth: 220, minHeight: layout.minTouch, alignItems: 'center', gap: 4, padding: 8, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, boxShadow: shadows.item },
   sel: { backgroundColor: colors.ln },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4, backgroundColor: colors.deep },
-  intro: { flexDirection: 'row', gap: 8, padding: 6, backgroundColor: colors.cd, borderWidth: border.width, maxWidth: 760, width: '100%' },
-  introArt: { width: 96, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 2, paddingHorizontal: 8, borderRadius: border.radius, backgroundColor: colors.deep },
+  intro: { flexDirection: 'row', gap: 14, padding: 10, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, maxWidth: 760, width: '100%', boxShadow: shadows.panel },
+  introArt: { width: 120, borderRadius: border.radius, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
   introText: { flex: 1, minWidth: 0, gap: 4 },
-  power: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  power: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 4, columnGap: 10 },
   flex: { flexShrink: 1, flexGrow: 1, flexBasis: 140 },
 });

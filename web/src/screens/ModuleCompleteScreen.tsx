@@ -15,7 +15,7 @@ import { announce } from '../a11y/announce';
 import { rnd } from '../pixel/primitives';
 import { completeModule } from '../state/actions';
 import { useGlitchStore } from '../state/store';
-import { border, colors, confettiColors, fontSize } from '../theme/tokens';
+import { border, colors, confettiColors, fontSize, shadows } from '../theme/tokens';
 import { Page } from '../ui/Page';
 import { PixelButton } from '../ui/PixelButton';
 import { PixelText } from '../ui/PixelText';
@@ -51,7 +51,7 @@ export function ModuleCompleteScreen({ mod }: { mod: ModuleId }): React.JSX.Elem
         ))}
       </View>
       <View style={[styles.banner, { borderColor: m.color }]}>
-        <Scene id={m.scene} ambient />
+        <Scene id={m.scene} w={384} h={64} ambient />
         <View style={styles.trophyWrap}>
           <Trophy />
         </View>
@@ -108,10 +108,10 @@ function ConfettiPiece({ index }: { index: number }): React.JSX.Element {
 const styles = StyleSheet.create({
   confetti: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden', zIndex: 5 },
   piece: { position: 'absolute', top: 0, width: 8, height: 8 },
-  banner: { height: 130, borderWidth: border.width, overflow: 'hidden' },
+  banner: { height: 200, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderWidth: border.width, borderRadius: border.radius, overflow: 'hidden' },
   trophyWrap: { position: 'absolute', left: 0, right: 0, bottom: 6, alignItems: 'center' },
-  body: { borderWidth: border.width, borderTopWidth: 0, backgroundColor: colors.cd, padding: 10, gap: 8 },
+  body: { borderWidth: border.width, borderBottomLeftRadius: border.radius, borderBottomRightRadius: border.radius, borderTopWidth: 0, backgroundColor: colors.cd, padding: 16, gap: 12, boxShadow: shadows.panel },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  reveal: { backgroundColor: colors.deep, borderWidth: border.thin, borderColor: colors.ac, padding: 8, gap: 4 },
+  reveal: { backgroundColor: colors.deep, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ac, padding: 8, gap: 4, boxShadow: shadows.well },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
 });

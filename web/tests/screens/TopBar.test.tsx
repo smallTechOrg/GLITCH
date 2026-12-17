@@ -24,6 +24,15 @@ beforeEach(() => {
 afterEach(() => setReducedMotionOverride(null));
 
 describe('TopBar', () => {
+  it('LOG OUT signs the player out and replaces the route with Welcome', async () => {
+    await renderWithProviders(<TopBar />, { state: { xp: 120, profile: { nickname: 'Robin', onboarded: true, createdAt: '2026-01-01T00:00:00.000Z' } } });
+    expect(screen.getByTestId('topbar-logout').props.accessibilityLabel).toBe('Log out Robin');
+    await fireEvent.press(screen.getByTestId('topbar-logout'));
+    expect(useGlitchStore.getState().profile.onboarded).toBe(false);
+    expect(useGlitchStore.getState().xp).toBe(0);
+    expect(router.replace).toHaveBeenCalledWith('/welcome');
+  });
+
   it('shows LVL, XP into the level, the streak and HOME / SETTINGS', async () => {
     await renderWithProviders(<TopBar />, { state: { xp: 235, streak: { current: 3, best: 3, lastPlayDay: null } } });
     expect(screen.getByTestId('xp-level')).toHaveTextContent('LVL 3');

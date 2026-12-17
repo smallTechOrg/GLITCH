@@ -1,7 +1,7 @@
 // v3 `.bar` progress bar (XP, module progress): dark trough, green fill, optional target marker.
 import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { border, colors } from '../theme/tokens';
+import { border, colors, shadows } from '../theme/tokens';
 
 export interface BarProps {
   value: number; // 0..1
@@ -36,7 +36,7 @@ export function Bar({ value, color = colors.ok, height = 10, marker, accessibili
 }
 
 const styles = StyleSheet.create({
-  trough: { backgroundColor: colors.deep, borderWidth: border.thin, borderColor: colors.ln, position: 'relative', overflow: 'visible' },
-  fill: { height: '100%' },
+  trough: { backgroundColor: colors.deep, borderWidth: border.thin, borderRadius: 2, borderColor: colors.ln, position: 'relative', overflow: 'visible', boxShadow: shadows.well },
+  fill: { height: '100%', boxShadow: 'inset 0px 1px 0px rgba(255,255,255,0.45), inset 0px -1px 0px rgba(0,0,0,0.25)' },
   marker: { position: 'absolute', top: -3, bottom: -3, width: 3, backgroundColor: colors.ac },
 });

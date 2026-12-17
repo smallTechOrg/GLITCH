@@ -7,7 +7,7 @@ import type { GameApi } from '../../contracts/game';
 import { shuffled } from '../../engine/shuffle';
 import { clearFairnessCase } from '../../state/actions';
 import { useGlitchStore } from '../../state/store';
-import { border, colors, fontSize, layout, space } from '../../theme/tokens';
+import { border, colors, fontSize, layout, space, shadows } from '../../theme/tokens';
 import { MetricBar } from '../../ui/MetricBar';
 import { PixelButton } from '../../ui/PixelButton';
 import { PixelText } from '../../ui/PixelText';
@@ -152,7 +152,7 @@ export function FairnessLabGame({ api }: { api: GameApi }): React.JSX.Element {
       <PixelText testID="m3g2-heading" size={fontSize.h3} color={colors.ac} accessibilityRole="header">{c.heading}</PixelText>
       <PixelText testID="m3g2-rule" long size={fontSize.small} color={colors.mu}>{c.rule}</PixelText>
       <View style={[styles.columns, wide ? styles.columnsWide : null]}>
-        <View style={[styles.toggles, wide ? styles.column : null]}>
+        <View style={[styles.toggles, wide ? styles.column : null, wide ? styles.togglesWide : null]}>
           {/* One icon for every input: a skill/proxy icon would give the answer away. */}
           {features.map(([id, name]) => (
             <ToggleTile
@@ -197,15 +197,16 @@ function GroupBar({ testID, label, pct, color, showBar }: { testID: string; labe
 }
 
 const styles = StyleSheet.create({
-  root: { gap: space.xs },
-  options: { gap: space.sm, marginTop: space.sm },
-  columns: { gap: space.sm },
-  columnsWide: { flexDirection: 'row' },
+  root: { flexGrow: 1, gap: space.sm },
+  options: { gap: space.md, marginTop: space.sm },
+  columns: { gap: space.sm, marginTop: space.xs },
+  columnsWide: { flexGrow: 1, flexDirection: 'row', gap: 16 },
   column: { flex: 1, minWidth: 0 },
-  toggles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  toggles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignContent: 'flex-start' },
   toggle: { flexGrow: 1, flexBasis: '47%' },
-  toggleWide: { flexBasis: '100%' },
-  results: { gap: space.xs },
+  togglesWide: { flexDirection: 'column', flexWrap: 'nowrap' },
+  toggleWide: { flexGrow: 1, maxHeight: 64 },
+  results: { gap: space.lg, justifyContent: 'center', padding: space.md, backgroundColor: colors.bg2, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   chart: { flexDirection: 'row', justifyContent: 'center', columnGap: space.lg },
   // Columns shrink (labels wrap) so the chart fits a 320 px screen.
   col: { flex: 1, alignItems: 'center', minWidth: 0 },

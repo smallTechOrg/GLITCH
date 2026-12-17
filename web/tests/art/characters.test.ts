@@ -1,11 +1,20 @@
-// A2 characters: every id renders at contract size, v3 geometry is exact, frames differ
+// Characters: every id renders at contract size (double resolution), the cast keeps its looks, frames differ
 // where they should, output is deterministic.
-import { CHAR_H, CHAR_W, NOVA_H, type CharFrame, type FrameBuffer } from '@/contracts/art';
+import { ART_DENSITY, CHAR_H, CHAR_W, NOVA_H, type CharFrame, type FrameBuffer } from '@/contracts/art';
 import { HERO_IDS, NPC_IDS, type CharacterId } from '@/contracts/ids';
 import { CHAR_PAL, NOVA_THINK_COLORS, drawCharacter, thinkTick } from '@/art/characters';
 import { spriteBuffer } from '@/art/Sprite';
-import { HEROES, NPCS } from '@/content/heroes';
+import { NPCS, characterLook } from '@/content/heroes';
 import { PAL } from '@/pixel/palette';
+
+const W = CHAR_W * ART_DENSITY;
+const H = CHAR_H * ART_DENSITY;
+const NH = NOVA_H * ART_DENSITY;
+const has = (fb: FrameBuffer, c: string): number => {
+  let n = 0;
+  for (let y = 0; y < fb.h; y++) for (let x = 0; x < fb.w; x++) if (fb.get(x, y) === c) n++;
+  return n;
+};
 
 const ALL: readonly CharacterId[] = [...HERO_IDS, ...NPC_IDS];
 const PEOPLE = ALL.filter((id) => id !== 'n');
@@ -24,19 +33,19 @@ const hash = (fb: FrameBuffer): string => {
 const same = (a: FrameBuffer, b: FrameBuffer): boolean => hash(a) === hash(b);
 
 describe('drawCharacter — sizes and coverage', () => {
-  it.each(PEOPLE)('%s renders a non-empty 24×32 framebuffer for every frame', (id) => {
+  it.each(PEOPLE)('%s renders a non-empty 48×64 framebuffer for every frame', (id) => {
     for (const f of ['idle', 'blink', 'talk', 'think'] as CharFrame[]) {
       const fb = drawCharacter(id, f);
-      expect([fb.w, fb.h]).toEqual([CHAR_W, CHAR_H]);
+      expect([fb.w, fb.h]).toEqual([W, H]);
       expect(opaque(fb)).toBeGreaterThan(200);
     }
   });
 
-  it('NOVA renders a non-empty 24×28 framebuffer for every frame and tick', () => {
+  it('NOVA renders a non-empty 48×56 framebuffer for every frame and tick', () => {
     for (const f of ['idle', 'blink', 'talk', 'think'] as CharFrame[]) {
       for (const t of [0, 1, 2]) {
         const fb = drawCharacter('n', f, t);
-        expect([fb.w, fb.h]).toEqual([CHAR_W, NOVA_H]);
+        expect([fb.w, fb.h]).toEqual([W, NH]);
         expect(opaque(fb)).toBeGreaterThan(150);
       }
     }
@@ -49,63 +58,54 @@ describe('drawCharacter — sizes and coverage', () => {
   it('head crop and outlined variants (Sprite) are non-empty', () => {
     for (const id of ALL) {
       const head = spriteBuffer(id, 'idle', 0, false, 'head');
-      expect([head.w, head.h]).toEqual([14, 14]);
+      expect([head.w, head.h]).toEqual([28, 28]);
       expect(opaque(head)).toBeGreaterThan(50);
       const o = spriteBuffer(id, 'idle', 0, true, 'full');
-      expect(o.w).toBe(CHAR_W + 2);
+      expect(o.w).toBe(W + 2);
       expect(o.get(0, 0)).toBe('');
     }
   });
 });
 
-describe('drawCharacter — v3 drawChar geometry', () => {
-  it('paints skin, eyes, blush, mouth, top and shoes where v3 does (KABIR, no accessory)', () => {
-    const fb = drawCharacter('k');
-    const look = NPCS.k.look!;
-    expect(fb.get(8, 9)).toBe(look.skin);
-    expect(fb.get(9, 8)).toBe(PAL.k);
-    expect(fb.get(14, 9)).toBe(PAL.k);
-    expect(fb.get(8, 10)).toBe(CHAR_PAL.blush);
-    expect(fb.get(11, 11)).toBe(CHAR_PAL.mouth);
-    expect(fb.get(11, 12)).toBe(look.skin);
-    expect(fb.get(7, 15)).toBe(look.top);
-    expect(fb.get(8, 29)).toBe(CHAR_PAL.shoe);
-    expect(fb.get(7, 2)).toBe(look.hair); // short hair
-    expect(fb.get(0, 0)).toBe('');
+describe('drawCharacter — the cast keeps its looks', () => {
+  it('uses each person\'s own skin, top, trousers and hair colours', () => {
+    for (const id of PEOPLE) {
+      const fb = drawCharacter(id);
+      const look = characterLook(id)!;
+      for (const c of [look.skin, look.top, look.bot, look.hair]) expect([id, c, has(fb, c) > 8]).toEqual([id, c, true]);
+    }
   });
 
-  it('draws each hero accessory and hair style', () => {
-    expect(drawCharacter('scout').get(7, 7)).toBe(PAL.y); // goggles frame
-    expect(drawCharacter('scout').get(8, 8)).toBe(PAL.c); // lens
-    expect(drawCharacter('chrono').get(11, 14)).toBe(PAL.y); // cape clasp
-    expect(drawCharacter('chrono').get(5, 26)).toBe(CHAR_PAL.cape);
-    expect(drawCharacter('chrono').get(12, 1)).toBe(HEROES.chrono.hair); // spiky crest
-    expect(drawCharacter('guard').get(1, 18)).toBe(PAL.r); // shield boss
-    expect(drawCharacter('guard').get(10, 1)).toBe(PAL.y); // helmet crest
-    expect(drawCharacter('oracle').get(21, 21)).toBe(PAL.y); // orb
-    expect(drawCharacter('oracle').get(20, 20)).toBe('#ffffff');
-    expect(drawCharacter('oracle').get(10, 0)).toBe(HEROES.oracle.hair); // hat crown
-    expect(drawCharacter('z').get(5, 10)).toBe(NPCS.z.look!.hair); // long hair
-    expect(drawCharacter('d').get(11, 0)).toBe(NPCS.d.look!.hair); // bun
+  it('draws dark eyes with a catch-light, and every sprite has an ink outline', () => {
+    const fb = drawCharacter('k');
+    expect(fb.get(18, 15)).toBe(CHAR_PAL.white);
+    expect(fb.get(19, 16)).toBe(PAL.k);
+    for (const id of ALL) expect(has(drawCharacter(id), PAL.k)).toBeGreaterThan(100);
+  });
+
+  it('draws each hero accessory', () => {
+    expect(has(drawCharacter('scout'), PAL.c)).toBeGreaterThan(20); // goggle lenses
+    expect(has(drawCharacter('chrono'), CHAR_PAL.cape)).toBeGreaterThan(20);
+    expect(has(drawCharacter('guard'), CHAR_PAL.shieldFace)).toBeGreaterThan(40);
+    expect(drawCharacter('oracle').get(38, 39)).toBe(CHAR_PAL.white); // orb glint
   });
 });
 
 describe('drawCharacter — frames', () => {
-  it('blink closes the eyes to the bottom row', () => {
+  it('blink closes the eyes to a lash line', () => {
     const fb = drawCharacter('k', 'blink');
-    expect(fb.get(9, 8)).toBe(NPCS.k.look!.skin);
-    expect(fb.get(9, 9)).toBe(PAL.k);
+    expect(fb.get(19, 16)).toBe(NPCS.k.look!.skin);
+    expect(fb.get(19, 19)).toBe(PAL.k);
   });
 
   it('SCOUT blink shutters the goggle lenses', () => {
-    expect(drawCharacter('scout', 'blink').get(8, 8)).toBe(PAL.Y);
+    expect(has(drawCharacter('scout', 'blink'), PAL.c)).toBe(0);
   });
 
-  it('talk opens the mouth to 2×2', () => {
+  it('talk opens the mouth', () => {
     for (const id of PEOPLE) {
       const fb = drawCharacter(id, 'talk');
-      expect(fb.get(11, 12)).toBe(CHAR_PAL.mouth);
-      expect(fb.get(12, 12)).toBe(CHAR_PAL.mouth);
+      expect(has(fb, CHAR_PAL.mouth)).toBeGreaterThan(has(drawCharacter(id), CHAR_PAL.mouth));
     }
   });
 
@@ -127,24 +127,21 @@ describe('drawCharacter — frames', () => {
   });
 });
 
-describe('NOVA (v3 drawNova)', () => {
-  it('idle matches v3: red antenna light, teal eyes with white glints, chest light', () => {
+describe('NOVA', () => {
+  it('idle: red antenna light, teal eyes with white glints in a dark visor', () => {
     const fb = drawCharacter('n');
-    expect(fb.get(11, 1)).toBe(PAL.r);
-    expect(fb.get(8, 11)).toBe(PAL.c);
-    expect(fb.get(9, 12)).toBe('#ffffff');
-    expect(fb.get(14, 12)).toBe('#ffffff');
-    expect(fb.get(11, 21)).toBe(PAL.c);
-    expect(fb.get(7, 10)).toBe(CHAR_PAL.novaVisor);
+    expect(fb.get(25, 5)).toBe(PAL.r);
+    expect(fb.get(17, 24)).toBe(PAL.c);
+    expect(fb.get(17, 22)).toBe(CHAR_PAL.white);
+    expect(fb.get(27, 22)).toBe(CHAR_PAL.white);
+    expect(fb.get(14, 24)).toBe(CHAR_PAL.novaVisor);
   });
 
   it('think cycles the antenna light through 3 colours and scans the eyes', () => {
     const frames = [0, 1, 2].map((t) => drawCharacter('n', 'think', t));
-    expect(frames.map((f) => f.get(11, 1))).toEqual([...NOVA_THINK_COLORS]);
+    expect(frames.map((f) => f.get(25, 5))).toEqual([...NOVA_THINK_COLORS]);
     expect(new Set(NOVA_THINK_COLORS).size).toBe(3);
-    expect(frames[0]!.get(8, 12)).toBe('#ffffff');
-    expect(frames[1]!.get(9, 12)).toBe('#ffffff');
-    expect(frames[2]!.get(10, 12)).toBe('#ffffff');
+    expect(frames.map((f, t) => f.get(17 + (t - 1) * 2, 22))).toEqual([CHAR_PAL.white, CHAR_PAL.white, CHAR_PAL.white]);
     expect(new Set(frames.map(hash)).size).toBe(3);
   });
 
@@ -156,13 +153,12 @@ describe('NOVA (v3 drawNova)', () => {
     expect(same(drawCharacter('n', 'think', 5), drawCharacter('n', 'think', 2))).toBe(true);
   });
 
-  it('blink flattens the eyes; talk lights a 2×2 voice light', () => {
+  it('blink flattens the eyes; talk lights the voice light', () => {
     const b = drawCharacter('n', 'blink');
-    expect(b.get(8, 11)).toBe(CHAR_PAL.novaVisor);
-    expect(b.get(8, 13)).toBe(PAL.c);
-    const t = drawCharacter('n', 'talk');
-    expect([t.get(11, 13), t.get(12, 14)]).toEqual([PAL.c, PAL.c]);
-    expect(drawCharacter('n').get(11, 13)).toBe(CHAR_PAL.novaVisor);
+    expect(b.get(17, 23)).toBe(CHAR_PAL.novaVisor);
+    expect(b.get(17, 26)).toBe(PAL.c);
+    expect(drawCharacter('n', 'talk').get(23, 29)).toBe(PAL.c);
+    expect(drawCharacter('n').get(23, 29)).toBe(CHAR_PAL.novaVisor);
   });
 });
 

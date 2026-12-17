@@ -2,17 +2,17 @@
 
 exports[`determinism matches the recorded fingerprints 1`] = `
 {
-  "city:0": "192x80:7a1893bf",
-  "city:1": "192x80:5f6449b9",
-  "forge:0": "192x80:a3aa8854",
-  "forge:1": "192x80:5c9dccd1",
-  "lab:0": "192x80:5521abd1",
-  "lab:1": "192x80:99792a59",
-  "meadow:0": "192x80:904c3fb3",
-  "meadow:1": "192x80:904c3fb3",
-  "news:0": "192x80:687fde66",
-  "news:1": "192x80:52fcd0b2",
-  "title:0": "192x80:8a2d0c03",
-  "title:1": "192x80:3c5859f2",
+  "city:0": "384x160:0b553d2b",
+  "city:1": "384x160:ab062d9c",
+  "forge:0": "384x160:6f815eb8",
+  "forge:1": "384x160:3ae236b3",
+  "lab:0": "384x160:460383d2",
+  "lab:1": "384x160:23f7494e",
+  "meadow:0": "384x160:7ee5a698",
+  "meadow:1": "384x160:7ee5a698",
+  "news:0": "384x160:c48a0659",
+  "news:1": "384x160:f90d1932",
+  "title:0": "384x160:d02b5aa9",
+  "title:1": "384x160:59bbfb13",
 }
 `;

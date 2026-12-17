@@ -3,7 +3,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { EnergyDTO } from '../contracts/api';
-import { border, colors, fontSize } from '../theme/tokens';
+import { border, colors, fontSize, shadows } from '../theme/tokens';
 import { PixelText } from './PixelText';
 
 export type EnergyState = { kind: 'loading' } | { kind: 'offline' } | ({ kind: 'ok' } & EnergyDTO);
@@ -52,7 +52,7 @@ export function EnergyMeter({ state, now = new Date(), testID = 'fw-energy', seg
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  battery: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 2, borderWidth: border.thin, borderColor: colors.ln, backgroundColor: colors.deep },
+  battery: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 2, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, backgroundColor: colors.deep, boxShadow: shadows.well },
   seg: { width: 6, height: 12, backgroundColor: colors.bg2 },
   segLoading: { backgroundColor: colors.ln },
   nub: { width: 3, height: 6, backgroundColor: colors.ln, marginLeft: 2 },
