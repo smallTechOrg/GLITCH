@@ -32,6 +32,7 @@ def test_settings_defaults_match_architecture(make_settings) -> None:
     assert s.log_file is None
     assert s.fake_latency_ms == 0
     assert set(s.cors_origin_list) == {
+        "https://glitch.smalltech.in",
         "https://smalltechorg.github.io",
         "http://127.0.0.1:8090",
         "http://localhost:8090",

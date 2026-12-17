@@ -57,7 +57,7 @@ from line 160). Upgrade = crisper, richer, smoother, mobile-first and accessible
 
 ## Screens (Phase 1 — all REAL unless marked STUB)
 
-| Route (under `/GLITCH/`) | Screen | Notes |
+| Route | Screen | Notes |
 |---|---|---|
 | `/welcome` | Welcome / nickname | `course-shell.md` → Welcome |
 | `/` | Home | Redirects to `/welcome` until onboarded |

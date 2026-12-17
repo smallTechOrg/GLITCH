@@ -21,6 +21,7 @@ REPO_ROOT: Path = Path(__file__).resolve().parents[3]
 ROOT_ENV_FILE: Path = REPO_ROOT / ".env"
 
 DEFAULT_CORS_ORIGINS = (
+    "https://glitch.smalltech.in,"
     "https://smalltechorg.github.io,"
     "http://127.0.0.1:8090,http://localhost:8090,"
     "http://127.0.0.1:8092,http://localhost:8092"

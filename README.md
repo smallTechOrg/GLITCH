@@ -6,7 +6,7 @@ gets wrong and make the call*. It is a rebuild of the single-file prototype
 (`spec/idea/GLITCH v3.html`) as:
 
 - **`web/`** — one Expo / React Native Web codebase, exported as a static site to GitHub
-  Pages at `https://smalltechorg.github.io/GLITCH/` (and to iOS/Android later). The
+  Pages at `https://glitch.smalltech.in/` (and to iOS/Android later). The
   whole game, every rule and all learner progress live on the device. It works with no
   server at all.
 - **`api/`** — a small Python FastAPI service (Cloud Run). It only guards the AI key
@@ -71,7 +71,7 @@ The full spec is in `spec/`: start with `spec/roadmap.md`, then `spec/architectu
 | Port | What | URL |
 |---|---|---|
 | 8787 | API (`uv run python -m glitch_api`) | `http://127.0.0.1:8787/healthz` |
-| 8090 | Static export server (`node scripts/serve-export.mjs`), the canonical test URL | `http://127.0.0.1:8090/GLITCH/` |
+| 8090 | Static export server (`node scripts/serve-export.mjs`), the canonical test URL | `http://127.0.0.1:8090/` |
 | 8092 | Expo dev server (development only) | `http://127.0.0.1:8092` |
 
 ## Configuration (`.env`)
@@ -270,7 +270,7 @@ cd web && npx expo export --platform web && node scripts/check-export.mjs
 # export that talks to the local API
 cd web && EXPO_PUBLIC_GLITCH_API_URL=http://127.0.0.1:8787 npx expo export --platform web && node scripts/check-export.mjs
 
-# serve the export on http://127.0.0.1:8090/GLITCH/
+# serve the export on http://127.0.0.1:8090/
 cd web && node scripts/serve-export.mjs
 
 # dev server with hot reload on http://127.0.0.1:8092 (development only)
@@ -318,7 +318,7 @@ cd api && uv run python -m glitch_api
 cd web && EXPO_PUBLIC_GLITCH_API_URL=http://127.0.0.1:8787 npx expo export --platform web && node scripts/serve-export.mjs
 ```
 
-Open `http://127.0.0.1:8090/GLITCH/`.
+Open `http://127.0.0.1:8090/`.
 
 With the key in `.env`, NOVA's free-write replies come from router0. Without a key
 they are tagged "DEMO NOVA". With the API stopped, the game still plays end to end and
@@ -337,7 +337,7 @@ cd api && GLITCH_HOST=0.0.0.0 GLITCH_CORS_ORIGINS=http://192.168.1.20:8090,http:
 cd web && EXPO_PUBLIC_GLITCH_API_URL=http://192.168.1.20:8787 npx expo export --platform web && GLITCH_WEB_HOST=0.0.0.0 node scripts/serve-export.mjs
 ```
 
-Then open `http://192.168.1.20:8090/GLITCH/` on the phone. You can put `GLITCH_HOST` and
+Then open `http://192.168.1.20:8090/` on the phone. You can put `GLITCH_HOST` and
 `GLITCH_CORS_ORIGINS` in `.env` instead. `EXPO_PUBLIC_GLITCH_API_URL` is read when the
 export is built, so rebuild the export whenever it changes.
 
@@ -346,7 +346,7 @@ export is built, so rebuild the export whenever it changes.
 ### What's live
 | Part | Where | How it deploys |
 |---|---|---|
-| Web (static export) | https://smalltechorg.github.io/GLITCH/ | `.github/workflows/pages.yml` on every push to `main` touching `web/**` |
+| Web (static export) | https://glitch.smalltech.in/ | `.github/workflows/pages.yml` on every push to `main` touching `web/**` |
 | API (FastAPI, `api/Dockerfile`) | https://glitch-api-870371939888.us-central1.run.app (health: `/health`) | `.github/workflows/deploy-api.yml` on every push to `main` touching `api/**` |
 
 Both workflows can also be started by hand (Actions → Run workflow). Merging into `dev`
@@ -427,7 +427,7 @@ gcloud secrets add-iam-policy-binding glitch-router0-api-key --project $P --memb
 # first deploy (sets env vars, secret and service account; CI reuses them)
 cd api && gcloud run deploy glitch-api --project $P --source . --region us-central1 --service-account $RUNSA \
   --allow-unauthenticated --max-instances 1 --memory 512Mi \
-  --set-env-vars GLITCH_ENV=prod,GLITCH_LLM_PROVIDER=router0,GLITCH_LLM_MODEL=claude-haiku-4-5,GLITCH_BLOB_BACKEND=gcs,GLITCH_GCS_BUCKET=$B,GLITCH_CORS_ORIGINS=https://smalltechorg.github.io \
+  --set-env-vars GLITCH_ENV=prod,GLITCH_LLM_PROVIDER=router0,GLITCH_LLM_MODEL=claude-haiku-4-5,GLITCH_BLOB_BACKEND=gcs,GLITCH_GCS_BUCKET=$B,GLITCH_CORS_ORIGINS=https://glitch.smalltech.in \
   --set-secrets GLITCH_LLM_API_KEY=glitch-router0-api-key:latest
 
 # CI: image repo, deployer account, Workload Identity Federation for this repo only

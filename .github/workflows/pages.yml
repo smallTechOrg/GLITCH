@@ -1,4 +1,4 @@
-# Build the web export and deploy it to GitHub Pages at https://<owner>.github.io/GLITCH/
+# Build the web export and deploy it to GitHub Pages at https://glitch.smalltech.in/ (custom domain, web/public/CNAME)
 # (spec/architecture.md → Deploy). Uses the repo variable GLITCH_API_URL (the Cloud Run URL);
 # Settings → Pages → Source = "GitHub Actions". Setup: README → Deploy.
 name: Deploy web to GitHub Pages
@@ -51,7 +51,7 @@ jobs:
       - name: Unit tests
         run: npx jest --ci
 
-      - name: Export (static, base path /GLITCH)
+      - name: Export (static, site root)
         run: npx expo export --platform web
 
       - name: Check export
