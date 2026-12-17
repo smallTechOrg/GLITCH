@@ -185,9 +185,12 @@ GLITCH/                                  # repo root — config, spec, docs only
     ├── app.config.ts                    # name GLITCH, slug glitch, web.output static, typedRoutes (no baseUrl: served at the domain root)
     ├── tsconfig.json  babel.config.js  jest.config.js  playwright.config.ts
     ├── public/.nojekyll                 # GH Pages must serve /_expo/
+    ├── public/CNAME                     # glitch.smalltech.in; the Pages custom domain itself is a repo setting
+    ├── public/og-image.png              # 1200×630 link-preview image (og:image in app/+html.tsx)
     ├── assets/                          # app icon, favicon (pixel art PNGs)
     ├── scripts/serve-export.mjs         # node:http: /* → dist (x → x.html | x/index.html), 404 → +not-found.html
-    ├── scripts/check-export.mjs         # export sanity (see roadmap scaffold gate 3)
+    ├── scripts/check-export.mjs         # export sanity (see roadmap scaffold gate 3) + link-preview tags/image
+    ├── scripts/og-image.mjs             # Playwright: welcome banner → public/og-image.png (run against a served export)
     ├── app/                             # Expo Router routes — thin wrappers, scaffold-owned
     │   ├── _layout.tsx                  # fonts, store hydration gate, ToastHost, TopBar, wipe transition
     │   ├── index.tsx                    # → HomeScreen (redirects to /welcome if not onboarded)

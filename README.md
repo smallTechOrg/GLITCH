@@ -273,6 +273,10 @@ cd web && EXPO_PUBLIC_GLITCH_API_URL=http://127.0.0.1:8787 npx expo export --pla
 # serve the export on http://127.0.0.1:8090/
 cd web && node scripts/serve-export.mjs
 
+# regenerate the link-preview image (public/og-image.png, 1200×630) from the welcome banner,
+# with the export served as above; commit the result
+cd web && node scripts/og-image.mjs
+
 # dev server with hot reload on http://127.0.0.1:8092 (development only)
 cd web && npx expo start --web --port 8092
 
