@@ -45,6 +45,8 @@ export default function Root({ children }: { children: React.ReactNode }): React
         <meta property="og:image:alt" content={SHARE_IMAGE_ALT} />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:image:alt" content={SHARE_IMAGE_ALT} />
+        <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <title>GLITCH</title>
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: GLOBAL_CSS }} />

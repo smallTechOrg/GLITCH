@@ -277,6 +277,10 @@ cd web && node scripts/serve-export.mjs
 # with the export served as above; commit the result
 cd web && node scripts/og-image.mjs
 
+# regenerate the favicon, Apple touch icon, app icon, adaptive icon layers and splash image
+# (the wordmark's G as pixel art); commit the result
+cd web && node scripts/icons.mjs
+
 # dev server with hot reload on http://127.0.0.1:8092 (development only)
 cd web && npx expo start --web --port 8092
 

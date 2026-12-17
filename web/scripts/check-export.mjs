@@ -6,6 +6,8 @@
 //  - the Press Start 2P font file is in dist/
 //  - every page has the link-preview tags (og:url and og:image on the dist/CNAME domain,
 //    twitter:card) and dist/og-image.png is a 1200×630 PNG (app/+html.tsx, scripts/og-image.mjs)
+//  - every page links the favicon and the Apple touch icon, and dist serves both exactly as
+//    web/public has them (Expo would generate a blurry favicon.ico if public/ had none)
 //  - every route is pre-rendered (welcome, settings, 4×hero/story/complete, 9 game deep links)
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -36,7 +38,13 @@ const domain = existsSync(cnameFile) ? readFileSync(cnameFile, 'utf8').trim() : 
 if (!domain) fail('dist/CNAME missing or empty (copy web/public/CNAME)');
 const OG_IMAGE = 'og-image.png';
 const ogImageUrl = `https://${domain}/${OG_IMAGE}`;
-const shareTags = [`property="og:url" content="https://${domain}/"`, `property="og:image" content="${ogImageUrl}"`, 'name="twitter:card" content="summary_large_image"'];
+const headTags = [
+  `<meta property="og:url" content="https://${domain}/"`,
+  `<meta property="og:image" content="${ogImageUrl}"`,
+  '<meta name="twitter:card" content="summary_large_image"',
+  '<link rel="icon" href="/favicon.ico"',
+  '<link rel="apple-touch-icon" href="/apple-touch-icon.png"',
+];
 const ogImage = join(DIST, OG_IMAGE);
 if (!existsSync(ogImage)) fail(`dist/${OG_IMAGE} missing (make it with scripts/og-image.mjs)`);
 else {
@@ -44,12 +52,18 @@ else {
   const size = png.length < 24 ? 'unreadable' : `${png.readUInt32BE(16)}×${png.readUInt32BE(20)}`;
   if (png.toString('latin1', 1, 4) !== 'PNG' || size !== '1200×630') fail(`dist/${OG_IMAGE} must be a 1200×630 PNG, got ${size}`);
 }
+const PUBLIC = resolve(DIST, '..', 'public');
+for (const icon of ['favicon.ico', 'apple-touch-icon.png']) {
+  const built = join(DIST, icon);
+  if (!existsSync(built)) fail(`dist/${icon} missing (make it with scripts/icons.mjs)`);
+  else if (!readFileSync(built).equals(readFileSync(join(PUBLIC, icon)))) fail(`dist/${icon} differs from web/public/${icon}`);
+}
 
 const htmlFiles = files.filter((f) => f.endsWith('.html'));
 let assetRefs = 0;
 for (const html of htmlFiles) {
   const text = readFileSync(html, 'utf8');
-  for (const tag of shareTags) if (!text.includes(`<meta ${tag}`)) fail(`${rel(html)} lacks <meta ${tag}>`);
+  for (const tag of headTags) if (!text.includes(tag)) fail(`${rel(html)} lacks ${tag}>`);
   for (const m of text.matchAll(/(?:src|href)="([^"]+)"/g)) {
     const ref = m[1];
     if (!ref.startsWith('/_expo/')) continue;
@@ -82,5 +96,5 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(
-  `check-export: OK — ${htmlFiles.length} HTML pages, ${assetRefs} /_expo/ asset refs, font ${rel(fonts[0])}, ${routes.length} routes pre-rendered, .nojekyll present, share image ${ogImageUrl}`,
+  `check-export: OK — ${htmlFiles.length} HTML pages, ${assetRefs} /_expo/ asset refs, font ${rel(fonts[0])}, ${routes.length} routes pre-rendered, .nojekyll present, share image ${ogImageUrl}, favicon + touch icon`,
 );

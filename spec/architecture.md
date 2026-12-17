@@ -187,10 +187,12 @@ GLITCH/                                  # repo root — config, spec, docs only
     ├── public/.nojekyll                 # GH Pages must serve /_expo/
     ├── public/CNAME                     # glitch.smalltech.in; the Pages custom domain itself is a repo setting
     ├── public/og-image.png              # 1200×630 link-preview image (og:image in app/+html.tsx)
-    ├── assets/                          # app icon, favicon (pixel art PNGs)
+    ├── public/favicon.ico  apple-touch-icon.png   # pixel-art G (16/32/48 and 180 px), from scripts/icons.mjs
+    ├── assets/                          # app icon, adaptive icon layers, splash: the pixel-art G (scripts/icons.mjs)
     ├── scripts/serve-export.mjs         # node:http: /* → dist (x → x.html | x/index.html), 404 → +not-found.html
     ├── scripts/check-export.mjs         # export sanity (see roadmap scaffold gate 3) + link-preview tags/image
     ├── scripts/og-image.mjs             # Playwright: welcome banner → public/og-image.png (run against a served export)
+    ├── scripts/icons.mjs                # no deps: the wordmark's G as pixel art → favicon, touch icon, app/adaptive/splash icons
     ├── app/                             # Expo Router routes — thin wrappers, scaffold-owned
     │   ├── _layout.tsx                  # fonts, store hydration gate, ToastHost, TopBar, wipe transition
     │   ├── index.tsx                    # → HomeScreen (redirects to /welcome if not onboarded)
