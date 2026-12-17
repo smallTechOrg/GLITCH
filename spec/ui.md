@@ -59,8 +59,8 @@ from line 160). Upgrade = crisper, richer, smoother, mobile-first and accessible
 
 | Route | Screen | Notes |
 |---|---|---|
-| `/welcome` | Welcome / nickname | `course-shell.md` → Welcome |
-| `/` | Home | Redirects to `/welcome` until onboarded |
+| `/` | Welcome / nickname until the device is onboarded (and after LOG OUT), then Home | `course-shell.md` → Welcome; no redirect, the address stays `/` |
+| `/welcome` | Redirects to `/` | Keeps old links working |
 | `/module/[1-4]/hero` | Hero select | |
 | `/module/[1-4]/story` | Storytime (full-screen) | |
 | `/module/[1-4]/game/[gameId]` | Game frame + game | Only that module's game ids |

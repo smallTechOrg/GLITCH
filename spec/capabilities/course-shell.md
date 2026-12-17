@@ -32,7 +32,7 @@ heroes/NPCs 209–222; screen wipe `go()` 293; top bar/toasts 295–301. The v3 
 ## Business Rules
 
 ### Welcome (replaces v3 login)
-- First launch shows the v3 title banner (title scene, "GLITCH", "AN AI LITERACY
+- First launch shows, at the site root `/` (no redirect), the v3 title banner (title scene, "GLITCH", "AN AI LITERACY
   ADVENTURE", ZARA/KABIR/MS. D'SOUZA/NOVA bobbing, staggered 0.25 s), tagline "Spot what AI
   gets wrong. Pick a hero. Win the game.", an optional "Your nickname" field (trimmed,
   max 20), "▶ Start playing" and "Skip". Footer: "Saved on this device only. No account
