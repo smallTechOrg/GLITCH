@@ -2,16 +2,14 @@
 // Export sanity (spec/roadmap.md → Scaffold Gate step 3). Fails loudly with every problem found.
 //  - dist/index.html exists and contains GLITCH
 //  - dist/.nojekyll exists (GitHub Pages must serve /_expo/)
-//  - every /GLITCH/_expo/... asset referenced by any exported HTML exists and is non-empty
-//  - no HTML references /_expo/ without the /GLITCH base path
-//  - the Press Start 2P font file is in dist/
+//  - every /_expo/... asset referenced by any exported HTML exists and is non-empty
+////  - the Press Start 2P font file is in dist/
 //  - every route is pre-rendered (welcome, settings, 4×hero/story/complete, 9 game deep links)
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DIST = resolve(fileURLToPath(new URL('..', import.meta.url)), 'dist');
-const BASE = '/GLITCH';
 const problems = [];
 const fail = (m) => problems.push(m);
 
@@ -37,15 +35,14 @@ for (const html of htmlFiles) {
   const text = readFileSync(html, 'utf8');
   for (const m of text.matchAll(/(?:src|href)="([^"]+)"/g)) {
     const ref = m[1];
-    if (ref.startsWith('/_expo/')) fail(`${rel(html)} references ${ref} without the ${BASE} base path`);
-    if (!ref.startsWith(`${BASE}/_expo/`)) continue;
+    if (!ref.startsWith('/_expo/')) continue;
     assetRefs++;
-    const p = join(DIST, ref.slice(BASE.length + 1).split('?')[0]);
+    const p = join(DIST, ref.slice(1).split('?')[0]);
     if (!existsSync(p)) fail(`${rel(html)} → ${ref} missing in dist`);
     else if (statSync(p).size === 0) fail(`${rel(html)} → ${ref} is empty`);
   }
 }
-if (assetRefs === 0) fail('no /GLITCH/_expo/ script references found in exported HTML');
+if (assetRefs === 0) fail('no /_expo/ script references found in exported HTML');
 
 const fonts = files.filter((f) => /PressStart2P.*\.(ttf|otf|woff2?)$/i.test(f));
 if (fonts.length === 0) fail('Press Start 2P font file not found in dist/');
@@ -68,5 +65,5 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(
-  `check-export: OK — ${htmlFiles.length} HTML pages, ${assetRefs} /GLITCH/_expo/ asset refs, font ${rel(fonts[0])}, ${routes.length} routes pre-rendered, .nojekyll present`,
+  `check-export: OK — ${htmlFiles.length} HTML pages, ${assetRefs} /_expo/ asset refs, font ${rel(fonts[0])}, ${routes.length} routes pre-rendered, .nojekyll present`,
 );

@@ -4,7 +4,7 @@
 # `glitch-api` service only). None of the values below are secrets.
 # Deploys keep the service's other env vars, secret mounts and runtime service account;
 # change those with `gcloud run services update` (README → Deploy). The LLM settings
-# (router0) are set here, in the same revision as the image that reads them, so a config
+# (router0) and CORS origins are set here, in the same revision as the image that reads them, so a config
 # rename can never leave a revision with mismatched code and env.
 name: Deploy API to Cloud Run
 
@@ -36,6 +36,9 @@ env:
   LLM_BASE_URL: https://api.router0.smalltech.in/v1
   LLM_MODEL: claude-haiku-4-5
   LLM_KEY_SECRET: glitch-router0-api-key
+  # Browser origins allowed by CORS: the web app's domain, plus the old Pages URL for the move.
+  CORS_ORIGINS: https://glitch.smalltech.in,https://smalltechorg.github.io
+  WEB_ORIGIN: https://glitch.smalltech.in
   # Pre-router0 names. Removing a name the service does not have is a no-op.
   OLD_LLM_ENV: GLITCH_OPENROUTER_MODEL,GLITCH_OPENROUTER_BASE_URL,GLITCH_OPENROUTER_FALLBACK_MODELS,GLITCH_OPENROUTER_RESPONSE_FORMAT,GLITCH_OPENROUTER_BACKUP,GLITCH_ANTHROPIC_MODEL,GLITCH_ANTHROPIC_EFFORT,GLITCH_ANTHROPIC_THINKING,GLITCH_ANTHROPIC_MAX_TOKENS,GLITCH_ANTHROPIC_WORKSPACE_ID,GLITCH_LLM_PRIMARY_TIMEOUT_SHARE,GLITCH_APP_URL
   OLD_LLM_SECRETS: GLITCH_OPENROUTER_API_KEY,GLITCH_ANTHROPIC_API_KEY
@@ -76,11 +79,12 @@ jobs:
           docker build -t "${IMAGE}:${GITHUB_SHA}" api
           docker push "${IMAGE}:${GITHUB_SHA}"
 
-      - name: Deploy (image + LLM settings in one revision)
+      - name: Deploy (image + LLM and CORS settings in one revision)
+        # `^@^` makes @ the list separator, so CORS_ORIGINS can keep its commas.
         run: |
           gcloud run deploy "$SERVICE" --image "${IMAGE}:${GITHUB_SHA}" \
             --project "$PROJECT_ID" --region "$REGION" --quiet \
-            --update-env-vars "GLITCH_LLM_PROVIDER=router0,GLITCH_LLM_BASE_URL=${LLM_BASE_URL},GLITCH_LLM_MODEL=${LLM_MODEL}" \
+            --update-env-vars "^@^GLITCH_LLM_PROVIDER=router0@GLITCH_LLM_BASE_URL=${LLM_BASE_URL}@GLITCH_LLM_MODEL=${LLM_MODEL}@GLITCH_CORS_ORIGINS=${CORS_ORIGINS}" \
             --remove-env-vars "$OLD_LLM_ENV" \
             --update-secrets "GLITCH_LLM_API_KEY=${LLM_KEY_SECRET}:latest" \
             --remove-secrets "$OLD_LLM_SECRETS"
@@ -92,3 +96,6 @@ jobs:
           cat health.json
           grep -q '"provider":"router0"' health.json
           grep -q "\"model\":\"${LLM_MODEL}\"" health.json
+          curl -s -o /dev/null -D cors.txt -X OPTIONS "$URL/health" \
+            -H "Origin: ${WEB_ORIGIN}" -H 'Access-Control-Request-Method: GET'
+          grep -qi "^access-control-allow-origin: ${WEB_ORIGIN}" cors.txt

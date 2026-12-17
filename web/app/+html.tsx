@@ -14,7 +14,7 @@ body{height:100dvh;-webkit-font-smoothing:none;background-image:linear-gradient(
 `;
 
 // SDK 58: the document must render the server context's head/body nodes — they carry the
-// /GLITCH/_expo/ script + CSS tags the export injects.
+// /_expo/ script + CSS tags the export injects.
 export default function Root({ children }: { children: React.ReactNode }): React.JSX.Element {
   const { htmlAttributes, bodyAttributes, headNodes, bodyNodes } = useServerDocumentContext();
   return (

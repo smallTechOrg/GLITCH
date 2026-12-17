@@ -1,8 +1,6 @@
 #!/usr/bin/env node
-// Serve web/dist exactly like GitHub Pages serves https://<org>.github.io/GLITCH/ (node:http, no deps).
-//   /                → 302 /GLITCH/
-//   /GLITCH          → 301 /GLITCH/
-//   /GLITCH/<path>   → dist/<path> | dist/<path>.html | dist/<path>/index.html
+// Serve web/dist exactly like GitHub Pages serves https://glitch.smalltech.in/ (node:http, no deps).
+//   /<path>          → dist/<path> | dist/<path>.html | dist/<path>/index.html
 //   anything else    → 404 with dist/404.html or dist/+not-found.html (the SPA deep-link
 //                      fallback: the router boots and renders the requested route client-side)
 // Env: GLITCH_WEB_PORT (default 8090), GLITCH_WEB_HOST (default 127.0.0.1; 0.0.0.0 for LAN),
@@ -14,7 +12,6 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)), process.env.GLITCH_WEB_DIST || 'dist');
-const BASE = '/GLITCH';
 const PORT = Number(process.env.GLITCH_WEB_PORT ?? 8090);
 const HOST = process.env.GLITCH_WEB_HOST ?? '127.0.0.1';
 
@@ -49,7 +46,7 @@ const isFile = (p) => {
   }
 };
 
-/** Map a URL path under /GLITCH/ to a file in dist, or null. Never escapes dist. */
+/** Map a URL path to a file in dist, or null. Never escapes dist. */
 export function resolveFile(rel) {
   let decoded;
   try {
@@ -91,24 +88,13 @@ const server = createServer((req, res) => {
   }
   const url = new URL(req.url ?? '/', 'http://localhost');
   const path = url.pathname;
-  if (path === '/') {
-    res.writeHead(302, { Location: `${BASE}/` });
-    res.end();
-    return;
-  }
-  if (path === BASE) {
-    res.writeHead(301, { Location: `${BASE}/${url.search}` });
-    res.end();
-    return;
-  }
-  if (!path.startsWith(`${BASE}/`)) return notFound(res, method);
-  const file = resolveFile(path.slice(BASE.length + 1) || '');
+  const file = resolveFile(path);
   if (file) return send(res, 200, file, method);
   return notFound(res, method);
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`serve-export: http://${HOST}:${PORT}${BASE}/ → ${ROOT}`);
+  console.log(`serve-export: http://${HOST}:${PORT}/ → ${ROOT}`);
 });
 
 const stop = () => server.close(() => process.exit(0));
