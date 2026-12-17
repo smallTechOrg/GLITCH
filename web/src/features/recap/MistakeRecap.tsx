@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { SessionMistake } from '../../contracts/game';
-import { border, colors, fontSize } from '../../theme/tokens';
+import { border, colors, fontSize, roomy } from '../../theme/tokens';
 import { PixelButton } from '../../ui/PixelButton';
 import { PixelText } from '../../ui/PixelText';
 import { Tag } from '../../ui/Tag';
@@ -64,10 +64,10 @@ export function MistakeRecap({ mistakes, explanations }: MistakeRecapProps): Rea
 }
 
 const styles = StyleSheet.create({
-  box: { alignSelf: 'center', maxWidth: 860, width: '100%', gap: 4, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, paddingVertical: 6, paddingHorizontal: 10 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  box: { alignSelf: 'center', maxWidth: 860, width: '100%', gap: roomy(8, 4), borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, paddingVertical: roomy(10, 6), paddingHorizontal: 14 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   nav: { minHeight: 32, minWidth: 40, paddingVertical: 0 },
-  row: { gap: 2 },
+  row: { gap: roomy(4, 2) },
   top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   flex: { flex: 1, minWidth: 120 },
 });

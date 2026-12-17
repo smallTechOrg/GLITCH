@@ -2,7 +2,7 @@
 // engages as a last resort on a screen too small to fit (see e2e/fit.spec.ts).
 import React from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { layout } from '../theme/tokens';
+import { layout, roomy } from '../theme/tokens';
 
 export interface PageProps {
   children?: React.ReactNode;
@@ -29,5 +29,5 @@ export function Page({ children, testID, scroll = true, style }: PageProps): Rea
 const styles = StyleSheet.create({
   fill: { flex: 1, minHeight: 0 },
   content: { flexGrow: 1 },
-  inner: { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', paddingTop: 10, paddingHorizontal: layout.pagePadding, paddingBottom: 10 },
+  inner: { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', paddingTop: roomy(16, 10), paddingHorizontal: layout.pagePadding, paddingBottom: roomy(16, 10) },
 });

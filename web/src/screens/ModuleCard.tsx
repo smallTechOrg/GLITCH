@@ -93,18 +93,18 @@ export function ModuleCard({ mod, state }: ModuleCardProps): React.JSX.Element {
 const STACK_BELOW = 480;
 
 const styles = StyleSheet.create({
-  mod: { flexDirection: 'row', gap: 14 },
+  mod: { flexDirection: 'row', gap: 16 },
   modStacked: { flexDirection: 'column', gap: 8 },
   locked: { opacity: 0.8 },
   num: { width: 46, height: 46, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, alignItems: 'center', justifyContent: 'center', boxShadow: shadows.panel },
   body: { flex: 1, minWidth: 0, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, overflow: 'hidden', boxShadow: shadows.panel },
   banner: { height: 136, overflow: 'hidden', borderBottomWidth: border.width, borderBottomColor: colors.ln },
   overlay: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 0, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingVertical: 8, paddingHorizontal: 12 },
-  inner: { padding: 14 },
+  inner: { padding: 20 },
   innerStacked: { padding: 10 },
   statusRow: { flexDirection: 'row', flexWrap: 'wrap' },
-  title: { marginVertical: 4 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 10 },
-  tag: { paddingVertical: 4, paddingHorizontal: 6, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, maxWidth: '100%' },
-  steps: { gap: 6, marginTop: 10 },
+  title: { marginVertical: 8 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginVertical: 14 },
+  tag: { paddingVertical: 4, paddingHorizontal: 10, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, maxWidth: '100%' },
+  steps: { gap: 10, marginTop: 14 },
 });

@@ -57,11 +57,11 @@ export function StepRow({ step, done, open, stars, onPress }: StepRowProps): Rea
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, minHeight: layout.minTouch, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, backgroundColor: colors.stepBg, boxShadow: shadows.panel },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, paddingHorizontal: 14, minHeight: layout.minTouch, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, backgroundColor: colors.stepBg, boxShadow: shadows.panel },
   go: { borderColor: colors.ac },
   done: {},
   disabled: { opacity: 0.55 },
-  kind: { flexShrink: 0, paddingVertical: 3, paddingHorizontal: 5, backgroundColor: colors.ln, minWidth: 56, alignItems: 'center' },
+  kind: { flexShrink: 0, borderRadius: border.radius, paddingVertical: 4, paddingHorizontal: 8, backgroundColor: colors.ln, minWidth: 56, alignItems: 'center' },
   label: { flex: 1, minWidth: 0 },
-  stars: { flexDirection: 'row', gap: 2 },
+  stars: { flexDirection: 'row', gap: 4 },
 });

@@ -82,14 +82,14 @@ export function WelcomeScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   // Tall enough that the title and subtitle sit in clear sky above the cast, never behind a sprite.
   page: { flexGrow: 1, justifyContent: 'center' },
-  banner: { flexGrow: 1, minHeight: 270, maxHeight: 380, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, overflow: 'hidden', marginTop: 4 },
+  banner: { flexGrow: 1, minHeight: 250, maxHeight: 380, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, overflow: 'hidden', },
   titleWrap: { position: 'absolute', top: 20, left: 0, right: 0, alignItems: 'center', gap: 8, paddingHorizontal: 8 },
   cast: { position: 'absolute', bottom: 4, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 28 },
   castNarrow: { gap: 6 },
   castMember: { alignItems: 'center', gap: 6 },
   nameTag: { backgroundColor: colors.overlay, paddingHorizontal: 4 },
   subtitle: { backgroundColor: colors.overlay, paddingVertical: 2, paddingHorizontal: 8 },
-  card: { marginTop: 10, alignSelf: 'center', width: '100%', maxWidth: 560, gap: 6 },
+  card: { marginTop: 16, alignSelf: 'center', width: '100%', maxWidth: 640, gap: 10 },
   tag: { marginBottom: 4 },
   input: { color: colors.tx, backgroundColor: colors.deep, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, paddingVertical: 8, paddingHorizontal: 12, minHeight: 44, boxShadow: shadows.well },
   inputFocus: { borderColor: colors.ac },

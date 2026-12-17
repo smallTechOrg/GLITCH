@@ -33,7 +33,7 @@ export function SpeechBubble({ text, mood = 'neutral', version = 0, testID = 'sa
 }
 
 const styles = StyleSheet.create({
-  say: { paddingVertical: 6, paddingHorizontal: 8, borderWidth: border.width, borderRadius: border.radius, minHeight: 40, justifyContent: 'center' },
+  say: { paddingVertical: 8, paddingHorizontal: 12, borderWidth: border.width, borderRadius: border.radius, minHeight: 40, justifyContent: 'center' },
   // Stepped tail pointing at whoever is speaking (always on the left).
   tail: { position: 'absolute', left: -8, top: '50%', width: 5, height: 10, marginTop: -5 },
 });

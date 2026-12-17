@@ -92,14 +92,14 @@ export function HomeScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  hero: { flexDirection: 'row', gap: 20, alignItems: 'center', marginVertical: 16 },
-  hello: { flex: 1, gap: 4 },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginVertical: 14 },
-  energy: { marginTop: -4, marginBottom: 4 },
-  quest: { flexDirection: 'row', gap: 16, alignItems: 'center', flexWrap: 'wrap', backgroundColor: colors.ln, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ac, paddingVertical: 12, paddingHorizontal: 16, marginVertical: 14, boxShadow: shadows.panel },
-  qt: { flex: 1, minWidth: 200 },
-  sec: { marginTop: 30, marginBottom: 4 },
-  path: { gap: 20, marginTop: 14 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 },
-  foot: { textAlign: 'center', marginTop: 18 },
+  hero: { flexDirection: 'row', gap: 24, alignItems: 'center', marginTop: 8, marginBottom: 8 },
+  hello: { flex: 1, gap: 8 },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginVertical: 16 },
+  energy: { marginBottom: 8 },
+  quest: { flexDirection: 'row', gap: 20, alignItems: 'center', flexWrap: 'wrap', backgroundColor: colors.ln, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ac, paddingVertical: 16, paddingHorizontal: 24, marginVertical: 16, boxShadow: shadows.panel },
+  qt: { flex: 1, minWidth: 200, gap: 6 },
+  sec: { marginTop: 32, marginBottom: 8 },
+  path: { gap: 24, marginTop: 16 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 16 },
+  foot: { textAlign: 'center', marginTop: 24 },
 });

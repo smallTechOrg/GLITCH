@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import type { GameApi } from '../../contracts/game';
 import { Icon } from '../../art/Icon';
 import { SortBoard, type SortItemRenderContext } from '../../dnd/SortBoard';
-import { colors, fontSize } from '../../theme/tokens';
+import { colors, fontSize, roomy } from '../../theme/tokens';
 import { PixelText } from '../../ui/PixelText';
 import { HEADING, ITEM_ICON, SUBHEAD, SUMMARY, V3_SCENARIO, itemsOf, verdictLine, type AnswerItem, type CourtScenario } from './data';
 import { sortConfig } from './logic';
@@ -25,12 +25,12 @@ export function ConfidenceCourtGame({ api, scenario = V3_SCENARIO }: { api: Game
     }
     return (
       <View style={styles.row}>
-        <Icon name={ITEM_ICON} scale={3} />
+        <Icon name={ITEM_ICON} scale={6} />
         <View style={styles.body}>
-          <PixelText long size={fontSize.body} bold style={ctx.dimmed ? styles.strike : null}>
+          <PixelText long size={fontSize.h3} bold style={[styles.center, ctx.dimmed ? styles.strike : null]}>
             {it.statement}
           </PixelText>
-          <PixelText long size={fontSize.small} color={colors.mu}>
+          <PixelText long size={fontSize.small} color={colors.mu} style={styles.center}>
             {verdictLine(it.confidence, it.evidence)}
           </PixelText>
         </View>
@@ -64,8 +64,9 @@ export function ConfidenceCourtGame({ api, scenario = V3_SCENARIO }: { api: Game
 }
 
 const styles = StyleSheet.create({
-  head: { gap: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
-  body: { flexShrink: 1, gap: 4 },
+  head: { gap: roomy(6, 2) },
+  row: { alignItems: 'center', gap: 20, flexShrink: 1 },
+  body: { flexShrink: 1, gap: 12 },
+  center: { textAlign: 'center' },
   strike: { textDecorationLine: 'line-through' },
 });

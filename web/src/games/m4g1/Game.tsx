@@ -5,7 +5,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import type { GameApi } from '../../contracts/game';
 import { Icon } from '../../art/Icon';
 import { NoDrag, SortBoard, type SortItemRenderContext } from '../../dnd/SortBoard';
-import { border, colors, fontSize } from '../../theme/tokens';
+import { border, colors, fontSize, roomy } from '../../theme/tokens';
 import { PixelButton } from '../../ui/PixelButton';
 import { PixelText } from '../../ui/PixelText';
 import { Tag } from '../../ui/Tag';
@@ -127,15 +127,15 @@ export function SourceDetectiveGame({ api, scenario = V3_SCENARIO }: { api: Game
 }
 
 const styles = StyleSheet.create({
-  head: { gap: 4 },
+  head: { gap: roomy(10, 6) },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1, minWidth: 0 },
   look: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   ask: { alignSelf: 'flex-start' },
-  cit: { gap: 6, flexShrink: 1, flexGrow: 1, paddingVertical: 2 },
-  citHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  cit: { gap: roomy(16, 8), flexShrink: 1, flexGrow: 1 },
+  citHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   citText: { flexShrink: 1, flexGrow: 1 },
-  excerpt: { gap: 2, paddingVertical: 4, paddingHorizontal: 6, backgroundColor: colors.deep, borderLeftWidth: border.width, borderLeftColor: colors.ac },
+  excerpt: { gap: roomy(8, 4), paddingVertical: roomy(12, 6), paddingHorizontal: roomy(16, 12), backgroundColor: colors.deep, borderLeftWidth: border.width, borderLeftColor: colors.ac },
   strike: { textDecorationLine: 'line-through' },
-  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

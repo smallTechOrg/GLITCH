@@ -12,7 +12,7 @@ import { announce } from '../../a11y/announce';
 import { newUuidV4 } from '../../state/deviceId';
 import { useGlitchStore } from '../../state/store';
 import { longTextStyle } from '../../theme/fonts';
-import { border, colors, fontSize, layout } from '../../theme/tokens';
+import { border, colors, fontSize, layout, roomy } from '../../theme/tokens';
 import { Card } from '../../ui/Card';
 import { EnergyMeter, type EnergyState } from '../../ui/EnergyMeter';
 import { useFocusRing } from '../../ui/focus';
@@ -249,31 +249,31 @@ export function FreeWriteForge({ api, onPassed, client, now = defaultNow, makeId
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8 },
-  wrapWide: { flexDirection: 'row', gap: 16 },
-  column: { gap: 6 },
+  wrap: { flexGrow: 1, gap: 12 },
+  wrapWide: { flexDirection: 'row', gap: 24 },
+  column: { gap: roomy(12, 8) },
   columnWide: { flex: 1, minWidth: 0 },
   // NOVA's reply is the longest text on the screen, so it gets the wider column.
   resultWide: { flex: 1.5, minWidth: 0 },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   flex: { flex: 1, minWidth: 0 },
   hidden: { display: 'none' },
-  goalCard: { paddingVertical: 6, paddingHorizontal: 8 },
-  banner: { backgroundColor: colors.ac, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ink, padding: 4 },
-  editor: { gap: 2 },
+  goalCard: { paddingVertical: 10, paddingHorizontal: 14 },
+  banner: { backgroundColor: colors.ac, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ink, paddingVertical: 8, paddingHorizontal: 12 },
+  editor: { gap: 6 },
   input: {
     color: colors.tx,
     backgroundColor: colors.deep,
     borderWidth: border.width, borderRadius: border.radius,
     borderColor: colors.ln,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    minHeight: 132,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    minHeight: 150,
     minWidth: layout.minTouch,
     textAlignVertical: 'top',
   },
   inputLocked: { opacity: 0.6 },
   count: { alignSelf: 'flex-end' },
-  result: { gap: 4 },
-  tip: { borderLeftWidth: border.width, borderLeftColor: colors.ac, backgroundColor: colors.deep, paddingVertical: 4, paddingHorizontal: 6, gap: 2 },
+  result: { gap: roomy(12, 6) },
+  tip: { borderLeftWidth: border.width, borderLeftColor: colors.ac, backgroundColor: colors.deep, paddingVertical: roomy(10, 6), paddingHorizontal: 14, gap: roomy(6, 2) },
 });

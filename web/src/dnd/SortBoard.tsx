@@ -11,7 +11,7 @@ import { Icon } from '../art/Icon';
 import { announce } from '../a11y/announce';
 import { ANIM, FLASH_HOLD_MS } from '../a11y/stepped';
 import { useStepAnimation } from '../a11y/useStepAnimation';
-import { border, colors, fontSize, layout as L, shadows } from '../theme/tokens';
+import { border, colors, fontSize, layout as L, roomy, shadows } from '../theme/tokens';
 import { PixelButton } from '../ui/PixelButton';
 import { PixelText } from '../ui/PixelText';
 import { zoneColors } from '../ui/zoneColors';
@@ -310,6 +310,7 @@ export function SortBoard<I extends SortItem>({
           onPress={onItemPress}
           drag={drag}
           suppress={suppress}
+          fill={deck && beside}
         >
           {renderBody(it, false)}
         </DraggableItem>
@@ -385,10 +386,12 @@ interface DraggableItemProps {
   onPress(id: string): void;
   drag: DragApi;
   suppress: { current: boolean };
+  /** One card at a time: it fills the tray instead of leaving an empty panel under it. */
+  fill: boolean;
   children: React.ReactNode;
 }
 
-function DraggableItem({ id, label, selected, dimmed, flashing, wrong, disabled, onPress, drag, suppress, children }: DraggableItemProps): React.JSX.Element {
+function DraggableItem({ id, label, selected, dimmed, flashing, wrong, disabled, onPress, drag, suppress, fill, children }: DraggableItemProps): React.JSX.Element {
   const f = useFocusRing();
   const d = useDragItem({
     enabled: () => !disabled,
@@ -406,7 +409,9 @@ function DraggableItem({ id, label, selected, dimmed, flashing, wrong, disabled,
       {...d.panHandlers}
       style={[
         styles.itemWrap,
+        fill ? styles.itemWrapFill : null,
         d.dragging ? styles.dragging : null,
+        fill && d.dragging ? styles.draggingFill : null,
         { transform: [{ translateX: Animated.add(d.offset.x, shakeX) }, { translateY: d.offset.y }, { rotate: d.dragging ? '-3deg' : '0deg' }] },
       ]}
     >
@@ -425,7 +430,7 @@ function DraggableItem({ id, label, selected, dimmed, flashing, wrong, disabled,
         accessibilityState={{ selected, disabled }}
         aria-selected={selected}
         aria-disabled={disabled}
-        style={[styles.item, selected ? styles.selected : null, dimmed ? styles.dimmed : null, wrong ? styles.wrong : null, f.ring, styles.grab]}
+        style={[styles.item, fill ? styles.itemFill : null, selected ? styles.selected : null, dimmed ? styles.dimmed : null, wrong ? styles.wrong : null, f.ring, styles.grab]}
       >
         {children}
         {flashing ? (
@@ -483,17 +488,21 @@ function ZoneView({ zone, zref, hovered, full, flashing, compact, wide, beside, 
 }
 
 const styles = StyleSheet.create({
-  board: { flexGrow: 1, gap: 8 },
-  besideRow: { flexGrow: 1, flexDirection: 'row', gap: 12 },
-  pool: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 8, backgroundColor: colors.bg2, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, minHeight: 56, zIndex: 10, boxShadow: shadows.panel },
+  board: { flexGrow: 1, gap: roomy(12, 8) },
+  besideRow: { flexGrow: 1, flexDirection: 'row', gap: 16 },
+  pool: { flexDirection: 'row', flexWrap: 'wrap', gap: roomy(10, 8), padding: roomy(12, 8), backgroundColor: colors.bg2, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, minHeight: 56, zIndex: 10, boxShadow: shadows.panel },
   poolBeside: { flex: 1, minWidth: 0, alignContent: 'flex-start' },
   poolDeck: { flexDirection: 'column', flexWrap: 'nowrap', flexGrow: 1 },
-  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tab: { minWidth: 40, minHeight: 40, paddingVertical: 0, paddingHorizontal: 4 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 10, minHeight: L.minTouch, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.item, maxWidth: '100%' },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: roomy(8, 6), paddingHorizontal: roomy(14, 12), minHeight: L.minTouch, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.item, maxWidth: '100%' },
   // The drag wrapper must not grow past its row, or the item's maxWidth:'100%' is measured
   // against an unbounded box and long items overflow the screen instead of wrapping.
   itemWrap: { maxWidth: '100%', flexShrink: 1, minWidth: 0 },
+  itemWrapFill: { flexGrow: 1, flexShrink: 0 },
+  itemFill: { flexGrow: 1, justifyContent: 'center', paddingVertical: roomy(16, 8), paddingHorizontal: roomy(24, 16) },
+  // A tray-sized card would hide the zones it is being dragged to.
+  draggingFill: { opacity: 0.7 },
   grab: { cursor: 'grab' },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
   itemText: { flexShrink: 1 },
@@ -502,18 +511,18 @@ const styles = StyleSheet.create({
   strike: { textDecorationLine: 'line-through' },
   wrong: { borderColor: colors.no },
   placed: { borderColor: colors.ln, boxShadow: 'none' },
-  placedCompact: { paddingVertical: 2, paddingHorizontal: 8, minHeight: 0 },
+  placedCompact: { paddingVertical: 2, paddingHorizontal: 10, minHeight: 0 },
   dragging: { zIndex: 200, elevation: 20, opacity: 0.95 },
   flash: { borderWidth: 4, borderColor: colors.ac },
-  zones: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  zones: { flexDirection: 'row', flexWrap: 'wrap', gap: roomy(10, 8) },
   zonesBeside: { width: 420, flexDirection: 'column', flexWrap: 'nowrap' },
   zoneWrap: { flexGrow: 1, flexBasis: '45%', minWidth: 130 },
   zoneWide: { flexBasis: 150 },
   zoneBeside: { flexBasis: 'auto', flex: 1 },
   zone: { minHeight: 76, paddingVertical: 6, paddingHorizontal: 8, borderWidth: border.width, borderRadius: border.radius, backgroundColor: colors.zoneBg, boxShadow: shadows.well },
-  zoneCompact: { minHeight: 52, paddingVertical: 4 },
+  zoneCompact: { minHeight: 52, paddingVertical: roomy(8, 4), paddingHorizontal: 12 },
   zoneFill: { flex: 1 },
-  zoneLabel: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
-  zoneContent: { gap: 4 },
+  zoneLabel: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: roomy(6, 2) },
+  zoneContent: { gap: 6 },
   zoneContentRow: { flexDirection: 'row', flexWrap: 'wrap' },
 });

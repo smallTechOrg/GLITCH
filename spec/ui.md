@@ -19,6 +19,11 @@ from line 160). Upgrade = crisper, richer, smoother, mobile-first and accessible
   Panels, buttons and wells use the bevel `shadows` tokens and notched pixel corners
   (`border.radius` + `corner-shape: notch`; a small curve where unsupported). Game rows grow to fill
   the board up to a cap. OFF toggles are neutral; red is only for mistakes and unmet goals.
+- **Spacing (2026-12-17).** One scale, `space` in theme/tokens.ts: 4 inside a label, 8 between related
+  lines, 12 between items, 16 inside panels, 24 between sections. Gaps that use up height go through
+  `roomy(comfortable, tight)`, which picks the tight value on screens that show under 52 lines of text
+  (1280×720, 1366×768), so activities never scroll. Content fills its panel or is centred in it: a
+  one-at-a-time card fills its tray, and short screens (results, decisions, Settings) are centred.
 - **Drag and drop:** choices on the left, drop zones on the right (SortBoard `side`, m1g1 emails/bins).
   The choice tray is a solid panel; drop zones are sunken wells tinted in the zone's
   colour (`ui/zoneColors.ts`), brighter on hover and when filled.

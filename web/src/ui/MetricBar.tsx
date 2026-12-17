@@ -43,9 +43,9 @@ export function MetricBar({ id, label, value, target, direction, icon = 'target'
 }
 
 const styles = StyleSheet.create({
-  box: { justifyContent: 'center', paddingVertical: 1, paddingHorizontal: 6, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
+  box: { justifyContent: 'center', paddingVertical: 6, paddingHorizontal: 12, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   ok: {},
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   spacer: { flex: 1 },
-  bar: { marginTop: 2 },
+  bar: { marginTop: 6 },
 });
