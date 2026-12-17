@@ -8,6 +8,7 @@ const config: ExpoConfig = {
   scheme: 'glitch',
   version: '0.1.0',
   orientation: 'default',
+  // Icons and splash: the pixel-art G from scripts/icons.mjs (also public/favicon.ico).
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
   backgroundColor: '#0d0a24',
@@ -23,7 +24,6 @@ const config: ExpoConfig = {
   web: {
     output: 'static',
     bundler: 'metro',
-    favicon: './assets/favicon.png',
     name: 'GLITCH',
     shortName: 'GLITCH',
     backgroundColor: '#0d0a24',
