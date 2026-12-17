@@ -393,13 +393,13 @@ The deploy workflow sets the LLM settings in the same revision as the new image:
 `GLITCH_LLM_PROVIDER=router0`, `GLITCH_LLM_BASE_URL`, `GLITCH_LLM_MODEL` and the
 `GLITCH_LLM_API_KEY` secret mount (the values are in the workflow's `env:` block). It also
 removes the pre-router0 names (`GLITCH_OPENROUTER_*`, `GLITCH_ANTHROPIC_*`), which is a
-no-op once they are gone. To change the model, edit `LLM_MODEL` in
-`.github/workflows/deploy-api.yml`. Every other env var, and the service account, stays as
+no-op once they are gone. To change the model or the CORS origins, edit `LLM_MODEL` or
+`CORS_ORIGINS` in `.github/workflows/deploy-api.yml`. Every other env var, and the service account, stays as
 configured on the service. To change those:
 
 ```bash
 gcloud run services update glitch-api --project ai-agent-boilerplate0 --region us-central1 \
-  --update-env-vars GLITCH_DEVICE_DAILY_CAP=<n>           # e.g. caps, CORS
+  --update-env-vars GLITCH_DEVICE_DAILY_CAP=<n>           # e.g. caps
 printf %s "$NEW_KEY" | gcloud secrets versions add glitch-router0-api-key --data-file=-   # rotate the key
 gcloud run services update glitch-api --project ai-agent-boilerplate0 --region us-central1   # pick up the new secret version
 ```
