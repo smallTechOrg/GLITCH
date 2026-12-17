@@ -35,7 +35,7 @@ import { AskNovaWhy, type Explanation } from '../features/tutor/AskNovaWhy';
 import { ASK_WINDOW_MS } from '../features/tutor/copy';
 import { MistakeRecap } from '../features/recap/MistakeRecap';
 import { onGameWon, rememberMistake } from '../features/memory';
-import { border, colors, fontSize, layout } from '../theme/tokens';
+import { border, colors, fontSize, layout, shadows } from '../theme/tokens';
 import { HeartBreak } from '../ui/HeartBreak';
 import { Page } from '../ui/Page';
 import { PixelButton } from '../ui/PixelButton';
@@ -402,6 +402,10 @@ function WinView({
             <Icon key={i} name={i < stars ? 'star' : 'star0'} scale={3} />
           ))}
         </View>
+        <View style={styles.tags}>
+          {gameXp > 0 ? <Tag testID="win-xp-tag" label={GAME.xpTag(gameXp)} variant="good" /> : null}
+          {flawlessXp > 0 ? <Tag testID="win-flawless-tag" label={GAME.flawlessTag(flawlessXp)} variant="good" /> : null}
+        </View>
       </View>
       <PixelText size={fontSize.h2} color={colors.ac} bold accessibilityRole="header">{GAME.winTitle}</PixelText>
       {win.summary ? (
@@ -410,10 +414,6 @@ function WinView({
           <PixelText long size={fontSize.small}>{win.summary}</PixelText>
         </View>
       ) : null}
-      <View style={styles.tags}>
-        {gameXp > 0 ? <Tag testID="win-xp-tag" label={GAME.xpTag(gameXp)} variant="good" /> : null}
-        {flawlessXp > 0 ? <Tag testID="win-flawless-tag" label={GAME.flawlessTag(flawlessXp)} variant="good" /> : null}
-      </View>
       <MistakeRecap mistakes={mistakes} explanations={explanations} />
       <View style={styles.buttons}>
         <PixelButton
@@ -429,31 +429,33 @@ function WinView({
 }
 
 const styles = StyleSheet.create({
-  page: { paddingTop: 4, paddingBottom: 4, paddingHorizontal: 6, gap: 4 },
+  page: { paddingTop: 6, paddingBottom: 6, paddingHorizontal: 10, gap: 6 },
   fill: { flex: 1, minHeight: 0 },
-  hud: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 2, paddingHorizontal: 6, backgroundColor: colors.cd, borderBottomWidth: border.width, borderBottomColor: colors.ln },
+  hud: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2, paddingHorizontal: 10, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   titles: { flex: 1, minWidth: 0 },
   hudButton: { paddingVertical: 4, paddingHorizontal: 8, minHeight: 40, minWidth: 40 },
   hearts: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   shield: { marginLeft: 4 },
-  goalStrip: { justifyContent: 'center', paddingVertical: 2, paddingHorizontal: 6, backgroundColor: colors.deep, borderLeftWidth: border.width, borderLeftColor: colors.ac },
+  goalStrip: { justifyContent: 'center', paddingVertical: 2, paddingHorizontal: 12, backgroundColor: colors.bg2, borderWidth: border.thin, borderColor: colors.ln, borderRadius: border.radius, boxShadow: `inset 4px 0px 0px ${colors.ac}, inset 0px 2px 0px ${colors.lit}` },
   goalBeside: { flex: 1, minWidth: 0 },
-  infoRow: { flexDirection: 'row', gap: 4 },
-  // Clipped so the bubble's pop animation never pokes past a phone's edge.
-  nova: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 2, backgroundColor: colors.cd, overflow: 'hidden' },
+  infoRow: { flexDirection: 'row', gap: 6 },
+  // Clipped so the bubble's pop animation never pokes past the frame's edge.
+  nova: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 2, paddingHorizontal: 8, backgroundColor: colors.bg2, borderWidth: border.thin, borderColor: colors.ln, borderRadius: border.radius, boxShadow: shadows.panel, overflow: 'hidden' },
   novaBeside: { flex: 1.3, minWidth: 0 },
   main: { flex: 1, minHeight: 0, gap: 4 },
   sayRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  ask: { alignSelf: 'center' },
+  // Capped and shrinkable: an open NOVA explanation wraps inside half the row instead of
+  // taking all of it and squeezing the speech bubble to a single column of letters.
+  ask: { alignSelf: 'center', flexShrink: 1, minWidth: 0, maxWidth: '55%' },
   bubble: { flex: 1, minWidth: 0, minHeight: 34, paddingVertical: 2 },
   body: { flex: 1, minHeight: 0, minWidth: 0 },
   bodyContent: { flexGrow: 1 },
   play: { flexGrow: 1, gap: 6 },
-  res: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: colors.cd, borderWidth: border.width, borderColor: colors.ln },
+  res: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   center: { textAlign: 'center' },
   winTop: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   stars: { flexDirection: 'row', gap: 6 },
-  reveal: { alignSelf: 'stretch', backgroundColor: colors.deep, borderWidth: border.thin, borderColor: colors.ac, padding: 8, gap: 4 },
+  reveal: { alignSelf: 'center', width: '100%', maxWidth: 860, backgroundColor: colors.deep, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ac, padding: 8, gap: 4, boxShadow: shadows.well },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' },
 });

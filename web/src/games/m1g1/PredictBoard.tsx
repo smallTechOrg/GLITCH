@@ -1,5 +1,5 @@
-// One round of Train the Model. Emails sit one per line on the right; the player drags each one
-// sideways into a bin on the left (or taps it, then a bin). Calls stay unjudged until VERIFY, which
+// One round of Train the Model. Emails sit one per line on the left; the player drags each one
+// sideways into a bin on the right (or taps it, then a bin). Calls stay unjudged until VERIFY, which
 // fills in the verify column beside each email. Same three input paths as SortBoard.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -11,6 +11,7 @@ import { hitTest, useDragItem, useDropZones, type ZoneRect } from '../../dnd/use
 import { border, colors, fontSize, layout, shadows } from '../../theme/tokens';
 import { PixelButton } from '../../ui/PixelButton';
 import { PixelText } from '../../ui/PixelText';
+import { zoneColors } from '../../ui/zoneColors';
 import { useFocusRing } from '../../ui/focus';
 import {
   ALL_RIGHT_LINE, CALL_HINT, FOCUS_CALL_LINE, NEXT_LABEL, RESULTS_LABEL, VERIFY_COLUMN, VERIFY_LABEL, ZONES,
@@ -142,23 +143,6 @@ export function PredictBoard({ step, heading, rows, api, onNext, testID }: Predi
     <View testID={testID} style={styles.wrap}>
       <PixelText size={fontSize.h3} color={colors.ac} bold accessibilityRole="header">{heading}</PixelText>
       <View style={styles.board}>
-        <View style={[styles.bins, narrow ? styles.binsNarrow : null]}>
-          {ZONES.map((z) => (
-            <Bin
-              key={z.id}
-              zone={z}
-              zref={zones.ref(z.id)}
-              inBin={rows.filter((r) => calls[r.id] === z.id)}
-              verified={verified}
-              narrow={narrow}
-              hovered={hover === z.id}
-              flashing={flash?.zone === z.id}
-              hasSelection={selected !== null}
-              disabled={api.over || verified}
-              onPress={() => onBinPress(z.id as Call)}
-            />
-          ))}
-        </View>
         <View style={styles.list}>
           <View style={styles.listHead}>
             <PixelText testID="m1g1-called" size={fontSize.tiny} color={colors.mu} style={styles.flex}>{verified ? callCount(called, rows.length) : `${CALL_HINT} ${callCount(called, rows.length)}`}</PixelText>
@@ -183,6 +167,23 @@ export function PredictBoard({ step, heading, rows, api, onNext, testID }: Predi
           ) : (
             <PixelButton testID="m1g1-verify" variant="primary" label={VERIFY_LABEL} disabled={!ready || api.over} onPress={verify} fullWidth />
           )}
+        </View>
+        <View style={[styles.bins, narrow ? styles.binsNarrow : null]}>
+          {ZONES.map((z) => (
+            <Bin
+              key={z.id}
+              zone={z}
+              zref={zones.ref(z.id)}
+              inBin={rows.filter((r) => calls[r.id] === z.id)}
+              verified={verified}
+              narrow={narrow}
+              hovered={hover === z.id}
+              flashing={flash?.zone === z.id}
+              hasSelection={selected !== null}
+              disabled={api.over || verified}
+              onPress={() => onBinPress(z.id as Call)}
+            />
+          ))}
         </View>
       </View>
     </View>
@@ -217,7 +218,7 @@ function Bin({ zone, zref, inBin, verified, narrow, hovered, flashing, hasSelect
         accessibilityRole="button"
         accessibilityLabel={`${zone.label} bin, ${count} called`}
         accessibilityHint={hasSelection ? 'Call the selected email' : 'Select an email first'}
-        style={[styles.bin, { borderColor: zone.color, borderStyle: hovered ? 'solid' : 'dashed' }, hovered ? styles.binOver : null, flashing ? styles.binFlash : null, f.ring]}
+        style={[styles.bin, zoneColors(zone.color, hovered, false), flashing ? styles.binFlash : null, f.ring]}
       >
         <View style={styles.binHead}>
           <Icon name={zone.icon} scale={2} />
@@ -308,31 +309,31 @@ function Row({ row, call, selected, verified, flashing, narrow, disabled, drag, 
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexGrow: 1, gap: 6 },
-  board: { flexGrow: 1, flexDirection: 'row', gap: 8 },
-  bins: { width: 250, gap: 8 },
+  wrap: { flexGrow: 1, gap: 8 },
+  board: { flexGrow: 1, flexDirection: 'row', gap: 12 },
+  bins: { width: 300, gap: 8 },
   binsNarrow: { width: 84 },
   binWrap: { flex: 1 },
-  bin: { flex: 1, minHeight: layout.zoneMinHeight, gap: 4, padding: 4, borderWidth: border.width, backgroundColor: colors.zoneBg },
-  binHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  binList: { gap: 3 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 1, paddingHorizontal: 4, backgroundColor: colors.cd },
+  bin: { flex: 1, minHeight: layout.zoneMinHeight, gap: 6, padding: 6, borderWidth: border.width, borderRadius: border.radius, backgroundColor: colors.zoneBg, boxShadow: shadows.well },
+  binHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  binList: { gap: 4 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 2, paddingHorizontal: 6, backgroundColor: colors.cd },
   chipWrong: { backgroundColor: colors.ln },
-  binOver: { backgroundColor: colors.zoneOver },
   binFlash: { backgroundColor: colors.zoneOver, borderColor: colors.ac },
   center: { textAlign: 'center' },
   list: { flex: 1, minWidth: 0, gap: 4, zIndex: 10 },
   listHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 },
   flex: { flex: 1, minWidth: 0 },
-  verifyHead: { width: 150, textAlign: 'center' },
+  verifyHead: { width: 230, textAlign: 'center' },
   verifyNarrow: { width: 84 },
-  rowWrap: { zIndex: 1 },
+  // Rows share the spare height, so the list lines up with the bins beside it.
+  rowWrap: { zIndex: 1, flexGrow: 1, maxHeight: 64 },
   dragging: { zIndex: 200, elevation: 20, opacity: 0.95 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 42, paddingVertical: 2, paddingHorizontal: 8, backgroundColor: colors.cd, borderWidth: border.thin, borderColor: colors.ln, boxShadow: shadows.item },
+  row: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 42, paddingVertical: 2, paddingHorizontal: 8, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.item },
   grab: { cursor: 'grab' },
   selected: { borderColor: colors.ac, boxShadow: shadows.selected },
   flash: { borderColor: colors.ac, backgroundColor: colors.ln },
   rowRight: { boxShadow: 'none' },
   rowWrong: { borderColor: colors.no, boxShadow: 'none' },
-  verifyCell: { width: 150, alignItems: 'center' },
+  verifyCell: { width: 230, alignItems: 'center' },
 });

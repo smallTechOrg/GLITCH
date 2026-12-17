@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { GameApi } from '../../contracts/game';
-import { border, colors, fontSize, layout } from '../../theme/tokens';
+import { border, colors, fontSize, layout, shadows } from '../../theme/tokens';
 import { Bar } from '../../ui/Bar';
 import { PixelButton } from '../../ui/PixelButton';
 import { PixelText } from '../../ui/PixelText';
@@ -95,7 +95,7 @@ export function TuneTheSorterGame({ api }: { api: GameApi }): React.JSX.Element 
       <PixelText long size={fontSize.small} color={colors.mu}>{cfg.rule}</PixelText>
 
       <View style={[styles.columns, wide ? styles.columnsWide : null]}>
-        <View testID="m2g1-list" style={[styles.list, wide ? styles.column : null]}>
+        <View testID="m2g1-list" style={[styles.list, wide ? styles.listColumn : null]}>
           {v.rows.map((r, i) => (
             <View
               key={r.text}
@@ -104,8 +104,8 @@ export function TuneTheSorterGame({ api }: { api: GameApi }): React.JSX.Element 
               accessibilityLabel={rowLabel(cfg, r, ROW_MISMATCH_TAG)}
               style={[styles.row, r.ok ? null : styles.rowBad]}
             >
-              <PixelText long size={fontSize.tiny} numberOfLines={1} style={styles.rowText}>{r.text}</PixelText>
-              {narrow ? null : <Bar value={r.score / 100} marker={t / 100} height={6} color={r.flagged ? colors.ac : colors.bl} style={styles.rowBar} />}
+              <PixelText long size={fontSize.small} numberOfLines={1} style={styles.rowText}>{r.text}</PixelText>
+              {narrow ? null : <Bar value={r.score / 100} marker={t / 100} height={8} color={r.flagged ? colors.ac : colors.bl} style={styles.rowBar} />}
               <View style={styles.verdict}>
                 <PixelText size={fontSize.tiny} color={r.flagged ? colors.ac : colors.mu} bold={r.flagged} testID={`m2g1-verdict-${i}`}>
                   {r.flagged ? cfg.yes : cfg.no}
@@ -145,19 +145,21 @@ function CountMetric({ id, label, value, goal, ok }: { id: string; label: string
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 2 },
-  columns: { gap: 3 },
-  columnsWide: { flexDirection: 'row' },
+  wrap: { flexGrow: 1, gap: 6 },
+  columns: { gap: 8, marginTop: 4 },
+  columnsWide: { flexGrow: 1, flexDirection: 'row', gap: 16 },
   column: { flex: 1, minWidth: 0 },
-  list: { gap: 1 },
-  controls: { gap: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 0, paddingHorizontal: 6, backgroundColor: colors.cd, borderWidth: border.thin, borderColor: colors.ln },
+  // The emails get the wider share so their subjects read in full beside the score bar.
+  listColumn: { flex: 1.5, minWidth: 0 },
+  list: { gap: 4 },
+  controls: { gap: 18, justifyContent: 'center', padding: 10, backgroundColor: colors.bg2, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 38, flexGrow: 1, maxHeight: 64, paddingVertical: 4, paddingHorizontal: 10, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   rowBad: { borderColor: colors.no },
-  rowText: { flex: 2, flexShrink: 1 },
-  rowBar: { flex: 1 },
-  verdict: { minWidth: 70, flexDirection: 'row', justifyContent: 'flex-end' },
-  summary: { flexDirection: 'row', gap: 6 },
-  metric: { flex: 1, minWidth: 0, paddingVertical: 2, paddingHorizontal: 6, backgroundColor: colors.cd, borderWidth: border.thin, borderColor: colors.ln },
+  rowText: { flex: 1, flexShrink: 1 },
+  rowBar: { width: 120 },
+  verdict: { minWidth: 100, flexDirection: 'row', justifyContent: 'flex-end' },
+  summary: { flexDirection: 'row', gap: 8 },
+  metric: { flex: 1, minWidth: 0, paddingVertical: 6, paddingHorizontal: 8, gap: 2, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   metricOk: {},
   metricRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap' },
 });

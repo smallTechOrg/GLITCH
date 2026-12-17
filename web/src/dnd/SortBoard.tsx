@@ -14,6 +14,7 @@ import { useStepAnimation } from '../a11y/useStepAnimation';
 import { border, colors, fontSize, layout as L, shadows } from '../theme/tokens';
 import { PixelButton } from '../ui/PixelButton';
 import { PixelText } from '../ui/PixelText';
+import { zoneColors } from '../ui/zoneColors';
 import { useFocusRing } from '../ui/focus';
 import {
   FOCUS_DIM_LINE, FOCUS_FLASH_LINE, SORT_DONE_DELAY_MS,
@@ -23,7 +24,7 @@ import {
 import { shuffled } from '../engine/shuffle';
 import { hitTest, useDragItem, useDropZones, type ZoneRect } from './useDrag';
 
-/** `side`: zones on the left, items on the right (stacked on phones). */
+/** `side`: choices on the left, drop zones on the right (stacked on very narrow windows). */
 export type SortLayout = 'pool-first' | 'zones-top' | 'side';
 
 export interface SortItemRenderContext {
@@ -265,7 +266,8 @@ export function SortBoard<I extends SortItem>({
     return (
       <View style={styles.itemRow}>
         {it.icon && !ctx.compact ? <Icon name={it.icon} scale={3} /> : null}
-        <PixelText long size={ctx.compact ? fontSize.tiny : fontSize.small} style={[styles.itemText, ctx.dimmed ? styles.strike : null]}>
+        {/* Placed in a zone: one line with an ellipsis, so a full board still fits the screen. */}
+        <PixelText long size={ctx.compact ? fontSize.tiny : fontSize.small} numberOfLines={ctx.compact ? 1 : undefined} style={[styles.itemText, ctx.dimmed ? styles.strike : null]}>
           {ctx.compact && it.short ? it.short : it.text}
         </PixelText>
       </View>
@@ -358,8 +360,8 @@ export function SortBoard<I extends SortItem>({
         {header}
         {beside ? (
           <View style={styles.besideRow}>
-            {zonesView}
             {poolView}
+            {zonesView}
           </View>
         ) : (
           <>
@@ -465,7 +467,7 @@ function ZoneView({ zone, zref, hovered, full, flashing, compact, wide, beside, 
         accessibilityRole="button"
         accessibilityLabel={`${zone.label} zone, ${count} placed${full ? ', full' : ''}`}
         accessibilityHint={hasSelection ? 'Drop the selected item here' : 'Select an item first'}
-        style={[styles.zone, compact ? styles.zoneCompact : null, beside ? styles.zoneFill : null, { borderColor: zc, borderStyle: hovered || full ? 'solid' : 'dashed' }, hovered ? styles.zoneOver : null, f.ring]}
+        style={[styles.zone, compact ? styles.zoneCompact : null, beside ? styles.zoneFill : null, zoneColors(zc, hovered, full), f.ring]}
       >
         <View style={styles.zoneLabel}>
           {zone.icon ? <Icon name={zone.icon} scale={2} /> : null}
@@ -481,14 +483,14 @@ function ZoneView({ zone, zref, hovered, full, flashing, compact, wide, beside, 
 }
 
 const styles = StyleSheet.create({
-  board: { flexGrow: 1, gap: 6 },
-  besideRow: { flexGrow: 1, flexDirection: 'row', gap: 8 },
-  pool: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, padding: 6, borderWidth: border.width, borderStyle: 'dashed', borderColor: colors.ln, minHeight: 56, zIndex: 10 },
+  board: { flexGrow: 1, gap: 8 },
+  besideRow: { flexGrow: 1, flexDirection: 'row', gap: 12 },
+  pool: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 8, backgroundColor: colors.bg2, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, minHeight: 56, zIndex: 10, boxShadow: shadows.panel },
   poolBeside: { flex: 1, minWidth: 0, alignContent: 'flex-start' },
   poolDeck: { flexDirection: 'column', flexWrap: 'nowrap', flexGrow: 1 },
-  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  tab: { minWidth: 36, minHeight: 36, paddingVertical: 0, paddingHorizontal: 4 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, paddingHorizontal: 8, minHeight: L.minTouch, backgroundColor: colors.cd, borderWidth: border.thin, borderColor: colors.ln, boxShadow: shadows.item, maxWidth: '100%' },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  tab: { minWidth: 40, minHeight: 40, paddingVertical: 0, paddingHorizontal: 4 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 10, minHeight: L.minTouch, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.item, maxWidth: '100%' },
   // The drag wrapper must not grow past its row, or the item's maxWidth:'100%' is measured
   // against an unbounded box and long items overflow the screen instead of wrapping.
   itemWrap: { maxWidth: '100%', flexShrink: 1, minWidth: 0 },
@@ -500,19 +502,18 @@ const styles = StyleSheet.create({
   strike: { textDecorationLine: 'line-through' },
   wrong: { borderColor: colors.no },
   placed: { borderColor: colors.ln, boxShadow: 'none' },
-  placedCompact: { paddingVertical: 4, paddingHorizontal: 8, minHeight: 0 },
+  placedCompact: { paddingVertical: 2, paddingHorizontal: 8, minHeight: 0 },
   dragging: { zIndex: 200, elevation: 20, opacity: 0.95 },
   flash: { borderWidth: 4, borderColor: colors.ac },
-  zones: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  zonesBeside: { width: 360, flexDirection: 'column', flexWrap: 'nowrap' },
+  zones: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  zonesBeside: { width: 420, flexDirection: 'column', flexWrap: 'nowrap' },
   zoneWrap: { flexGrow: 1, flexBasis: '45%', minWidth: 130 },
   zoneWide: { flexBasis: 150 },
   zoneBeside: { flexBasis: 'auto', flex: 1 },
-  zone: { minHeight: 76, paddingVertical: 4, paddingHorizontal: 6, borderWidth: border.width, backgroundColor: colors.zoneBg },
-  zoneCompact: { minHeight: 52 },
+  zone: { minHeight: 76, paddingVertical: 6, paddingHorizontal: 8, borderWidth: border.width, borderRadius: border.radius, backgroundColor: colors.zoneBg, boxShadow: shadows.well },
+  zoneCompact: { minHeight: 52, paddingVertical: 4 },
   zoneFill: { flex: 1 },
-  zoneOver: { backgroundColor: colors.zoneOver },
-  zoneLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
+  zoneLabel: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
   zoneContent: { gap: 4 },
   zoneContentRow: { flexDirection: 'row', flexWrap: 'wrap' },
 });

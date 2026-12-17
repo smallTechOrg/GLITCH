@@ -5,7 +5,9 @@ import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html
 
 const GLOBAL_CSS = `
 html,body{background-color:#0d0a24;color:#f4f4ff;overflow:hidden;}
-body{height:100dvh;-webkit-font-smoothing:none;background-image:linear-gradient(#15113a 1px,transparent 1px),linear-gradient(90deg,#15113a 1px,transparent 1px);background-size:32px 32px;image-rendering:pixelated;}
+body{height:100dvh;-webkit-font-smoothing:none;background-image:linear-gradient(rgba(58,47,132,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(58,47,132,.16) 1px,transparent 1px),radial-gradient(ellipse 80% 75% at 50% 0%,#231a5e 0%,#151038 45%,#0d0a24 100%);background-size:32px 32px,32px 32px,100% 100%;image-rendering:pixelated;}
+/* Pixel corners: cut in a step where supported, a 4 px curve elsewhere. */
+*{corner-shape:notch;}
 #root{background:transparent;height:100dvh;}
 [role=button]:focus-visible,[role=link]:focus-visible,[role=switch]:focus-visible,[role=slider]:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #ffffff !important;outline-offset:2px;}
 @media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important;}}

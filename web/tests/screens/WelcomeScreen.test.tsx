@@ -26,7 +26,7 @@ describe('WelcomeScreen', () => {
     expect(screen.getByText('AN AI LITERACY ADVENTURE')).toBeTruthy();
     expect(screen.getByText('Spot what AI gets wrong. Pick a hero. Win the game.')).toBeTruthy();
     expect(screen.getByTestId('welcome-nickname-input').props.maxLength).toBe(20);
-    expect(screen.getByText('Saved on this device only. No account needed.')).toBeTruthy();
+    expect(screen.getByText('Saved on this device only. No account needed. Logged out? Type the same nickname to carry on.')).toBeTruthy();
     expect(screen.getByTestId('welcome-start')).toHaveTextContent('▶ Start playing');
     expect(screen.getByTestId('welcome-skip')).toHaveTextContent('Skip');
   });

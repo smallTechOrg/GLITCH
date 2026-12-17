@@ -4,7 +4,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { StepDef } from '../content/modules';
 import { Icon } from '../art/Icon';
-import { border, colors, fontSize, layout } from '../theme/tokens';
+import { border, colors, fontSize, layout, shadows } from '../theme/tokens';
 import { PixelText } from '../ui/PixelText';
 import { useFocusRing } from '../ui/focus';
 import { HOME } from './copy';
@@ -57,7 +57,7 @@ export function StepRow({ step, done, open, stars, onPress }: StepRowProps): Rea
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, minHeight: layout.minTouch, borderWidth: border.thin, borderColor: colors.ln, backgroundColor: colors.stepBg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, minHeight: layout.minTouch, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, backgroundColor: colors.stepBg, boxShadow: shadows.panel },
   go: { borderColor: colors.ac },
   done: {},
   disabled: { opacity: 0.55 },

@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { GameApi } from '../../contracts/game';
 import { shuffled } from '../../engine/shuffle';
-import { border, colors, fontSize, space } from '../../theme/tokens';
+import { border, colors, fontSize, space, shadows } from '../../theme/tokens';
 import { PixelButton } from '../../ui/PixelButton';
 import { PixelText } from '../../ui/PixelText';
 import {
@@ -64,6 +64,6 @@ function ResultTile({ label, score, pct, bad, testID }: { label: string; score: 
 const styles = StyleSheet.create({
   result: { gap: space.lg, alignItems: 'center' },
   cmp: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg, justifyContent: 'center', alignSelf: 'stretch' },
-  tile: { flexGrow: 1, flexBasis: 140, minWidth: 140, alignItems: 'center', gap: space.sm, padding: space.md, borderWidth: border.width, backgroundColor: colors.cd },
+  tile: { flexGrow: 1, flexBasis: 140, minWidth: 140, alignItems: 'center', gap: space.sm, padding: space.md, borderWidth: border.width, borderRadius: border.radius, backgroundColor: colors.cd, boxShadow: shadows.panel },
   sub: { textAlign: 'center' },
 });

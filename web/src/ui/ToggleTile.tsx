@@ -6,7 +6,7 @@ import { Icon } from '../art/Icon';
 import { ANIM } from '../a11y/stepped';
 import { spaceActivates } from '../a11y/spaceActivates';
 import { useStepAnimation } from '../a11y/useStepAnimation';
-import { border, colors, fontSize } from '../theme/tokens';
+import { border, colors, fontSize, shadows } from '../theme/tokens';
 import { PixelText } from './PixelText';
 import { useFocusRing } from './focus';
 
@@ -41,8 +41,8 @@ export function ToggleTile({ id, label, on, onToggle, icon, flash = false, disab
     >
       {icon ? <Icon name={icon} scale={2} /> : null}
       <PixelText size={fontSize.small} style={styles.label}>{label}</PixelText>
-      <View style={[styles.tag, { backgroundColor: on ? colors.okDark : colors.no }]}>
-        <PixelText size={fontSize.tiny} color={on ? colors.white : colors.ink}>{on ? 'ON' : 'OFF'}</PixelText>
+      <View style={[styles.tag, on ? styles.tagOn : styles.tagOff]}>
+        <PixelText size={fontSize.tiny} color={on ? colors.white : colors.mu}>{on ? 'ON' : 'OFF'}</PixelText>
       </View>
       {flash ? (
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.flash, { opacity: fl.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 0] }) }]} />
@@ -54,9 +54,12 @@ export function ToggleTile({ id, label, on, onToggle, icon, flash = false, disab
 const TILE_MIN = 40;
 
 const styles = StyleSheet.create({
-  tile: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 2, paddingHorizontal: 6, minHeight: TILE_MIN, backgroundColor: colors.cd, borderWidth: border.width, borderColor: colors.ln },
+  tile: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 2, paddingHorizontal: 6, minHeight: TILE_MIN, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   on: { borderColor: colors.ok },
   label: { flex: 1, minWidth: 0 },
-  tag: { paddingVertical: 2, paddingHorizontal: 6 },
+  tag: { minWidth: 48, alignItems: 'center', borderWidth: border.thin, borderRadius: border.radius, paddingVertical: 2, paddingHorizontal: 6 },
+  // OFF is a neutral setting, not a mistake, so it is not red.
+  tagOn: { backgroundColor: colors.okDark, borderColor: colors.ok },
+  tagOff: { backgroundColor: colors.deep, borderColor: colors.ln },
   flash: { borderWidth: 4, borderColor: colors.ac },
 });

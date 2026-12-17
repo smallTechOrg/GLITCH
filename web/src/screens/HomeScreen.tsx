@@ -15,7 +15,7 @@ import { levelOf, xpIntoLevel } from '../engine/xp';
 import { ReviewPanel } from '../features/memory/ReviewPanel';
 import { runDaily } from '../state/actions';
 import { useGlitchStore } from '../state/store';
-import { border, colors, fontSize } from '../theme/tokens';
+import { border, colors, fontSize, shadows } from '../theme/tokens';
 import { Page } from '../ui/Page';
 import { PixelButton } from '../ui/PixelButton';
 import { PixelText } from '../ui/PixelText';
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   hello: { flex: 1, gap: 4 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginVertical: 14 },
   energy: { marginTop: -4, marginBottom: 4 },
-  quest: { flexDirection: 'row', gap: 16, alignItems: 'center', flexWrap: 'wrap', backgroundColor: colors.ln, borderWidth: border.width, borderColor: colors.ac, paddingVertical: 12, paddingHorizontal: 16, marginVertical: 14 },
+  quest: { flexDirection: 'row', gap: 16, alignItems: 'center', flexWrap: 'wrap', backgroundColor: colors.ln, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ac, paddingVertical: 12, paddingHorizontal: 16, marginVertical: 14, boxShadow: shadows.panel },
   qt: { flex: 1, minWidth: 200 },
   sec: { marginTop: 30, marginBottom: 4 },
   path: { gap: 20, marginTop: 14 },

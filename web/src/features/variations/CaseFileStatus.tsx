@@ -7,7 +7,7 @@ import { NOVA_THINK_FPS } from '../../a11y/stepped';
 import { useFrameCycle } from '../../a11y/useStepAnimation';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { Sprite } from '../../art/Sprite';
-import { border, colors, fontSize } from '../../theme/tokens';
+import { border, colors, fontSize, shadows } from '../../theme/tokens';
 import { PixelText } from '../../ui/PixelText';
 import { Tag } from '../../ui/Tag';
 import type { CaseFile } from './caseFile';
@@ -70,8 +70,8 @@ export function CaseFileLoading({ first = false }: { first?: boolean }): React.J
 }
 
 const styles = StyleSheet.create({
-  note: { alignSelf: 'flex-start', borderWidth: border.thin, borderColor: colors.ac, borderStyle: 'dashed', paddingVertical: 4, paddingHorizontal: 8 },
-  loading: { gap: 12, padding: 16, backgroundColor: colors.cd, borderWidth: border.width, borderColor: colors.ln },
+  note: { alignSelf: 'flex-start', borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ac, paddingVertical: 4, paddingHorizontal: 8 },
+  loading: { gap: 12, padding: 16, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   text: { gap: 6, flexShrink: 1 },
   dots: { flexDirection: 'row', gap: 4 },

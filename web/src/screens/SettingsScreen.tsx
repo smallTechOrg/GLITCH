@@ -7,7 +7,7 @@ import { HELP_LEVELS, NICKNAME_MAX } from '../contracts/state';
 import { resetProgress } from '../state/actions';
 import { useGlitchStore } from '../state/store';
 import { pixelText } from '../theme/fonts';
-import { border, colors, fontSize, layout } from '../theme/tokens';
+import { border, colors, fontSize, layout, shadows } from '../theme/tokens';
 import { Card } from '../ui/Card';
 import { Page } from '../ui/Page';
 import { PixelButton } from '../ui/PixelButton';
@@ -142,11 +142,11 @@ const styles = StyleSheet.create({
   title: { marginBottom: 4 },
   card: { marginVertical: 3, gap: 3, padding: 8 },
   nickRow: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  input: { flex: 1, minWidth: 0, color: colors.tx, backgroundColor: colors.deep, borderWidth: border.width, borderColor: colors.ln, paddingVertical: 4, paddingHorizontal: 8, minHeight: layout.minTouch },
+  input: { flex: 1, minWidth: 0, color: colors.tx, backgroundColor: colors.deep, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, paddingVertical: 4, paddingHorizontal: 8, minHeight: layout.minTouch, boxShadow: shadows.well },
   inputFocus: { borderColor: colors.ac },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   helpOn: { backgroundColor: colors.ln },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2, paddingHorizontal: 8, minHeight: layout.minTouch, backgroundColor: colors.cd, borderWidth: border.width, borderColor: colors.ln },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2, paddingHorizontal: 8, minHeight: layout.minTouch, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   toggleOn: { borderColor: colors.ok },
   flex: { flex: 1 },
   tag: { paddingVertical: 2, paddingHorizontal: 6 },

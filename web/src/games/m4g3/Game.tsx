@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { GameApi } from '../../contracts/game';
-import { colors, fontSize, layout } from '../../theme/tokens';
+import { border, colors, fontSize, layout, shadows } from '../../theme/tokens';
 import { MetricBar } from '../../ui/MetricBar';
 import { PixelButton } from '../../ui/PixelButton';
 import { PixelText } from '../../ui/PixelText';
@@ -97,12 +97,12 @@ export function DesignCompanionGame({ api }: { api: GameApi }): React.JSX.Elemen
             />
           ))}
           {TOGGLES.map((t) => (
-            <ToggleTile key={t.id} id={t.id} label={t.label} icon={t.icon} on={design[t.id] === 1} disabled={disabled} onToggle={() => onToggle(t.id)} />
+            <ToggleTile key={t.id} id={t.id} label={t.label} icon={t.icon} on={design[t.id] === 1} disabled={disabled} onToggle={() => onToggle(t.id)} style={wide ? styles.grow : null} />
           ))}
         </View>
         <View style={[styles.metrics, wide ? styles.column : null]}>
           {METRICS.map((m) => (
-            <MetricBar key={m.id} id={m.testId} label={m.label} value={c[m.id]} target={m.target} direction={m.dir} icon={m.icon} />
+            <MetricBar key={m.id} id={m.testId} label={m.label} value={c[m.id]} target={m.target} direction={m.dir} icon={m.icon} style={wide ? styles.grow : null} />
           ))}
           <PixelButton label={SHIP_LABEL} variant="primary" testID="m4g3-ship" disabled={disabled} onPress={onShip} fullWidth />
         </View>
@@ -112,10 +112,11 @@ export function DesignCompanionGame({ api }: { api: GameApi }): React.JSX.Elemen
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 4 },
-  columns: { gap: 3 },
-  columnsWide: { flexDirection: 'row' },
+  wrap: { flexGrow: 1, gap: 8 },
+  columns: { gap: 8 },
+  columnsWide: { flexGrow: 1, maxHeight: 440, flexDirection: 'row', gap: 16 },
   column: { flex: 1, minWidth: 0 },
-  controls: { gap: 2 },
-  metrics: { gap: 2 },
+  controls: { gap: 8 },
+  grow: { flexGrow: 1, maxHeight: 92 },
+  metrics: { gap: 8, padding: 10, backgroundColor: colors.bg2, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
 });

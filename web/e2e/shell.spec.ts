@@ -75,6 +75,33 @@ test.describe('onboarding + Home', () => {
     await expect(page.getByTestId('xp-text')).toHaveText('10/100 XP'); // same day: no second daily
   });
 
+  test('LOG OUT → Welcome; a new nickname starts fresh; the old nickname (any case) gets its progress back', async ({ page }) => {
+    await onboard(page, 'Ada');
+    // Ada makes progress: hero chosen, storytime skipped (+10 XP) → 20 XP.
+    await page.getByTestId('home-quest-button').click();
+    await page.getByTestId('hero-card-guard').click();
+    await page.getByTestId('hero-enter').click();
+    await page.getByTestId('story-skip').click();
+    await expect(page.getByTestId('xp-text')).toHaveText('20/100 XP');
+
+    await page.getByTestId('topbar-logout').click();
+    await expect(page.getByTestId('welcome-nickname-input')).toBeVisible();
+    await expect(page.getByTestId('topbar')).toHaveCount(0);
+
+    await page.getByTestId('welcome-nickname-input').fill('Bo');
+    await page.getByTestId('welcome-start').click();
+    await expect(page.getByTestId('home-greeting')).toHaveText('Bo');
+    await expect(page.getByTestId('xp-text')).toHaveText('10/100 XP'); // fresh player: just the daily
+
+    await page.getByTestId('topbar-logout').click();
+    await page.reload(); // parked players survive a reload
+    await waitForApp(page);
+    await page.getByTestId('welcome-nickname-input').fill('ada');
+    await page.getByTestId('welcome-start').click();
+    await expect(page.getByTestId('home-greeting')).toHaveText('ada');
+    await expect(page.getByTestId('xp-text')).toHaveText('20/100 XP');
+  });
+
   test('the top bar is hidden on welcome and shown on Home', async ({ page }) => {
     await page.goto('./');
     await waitForApp(page);
@@ -148,7 +175,7 @@ test.describe('mission brief', () => {
     await expect(brief).toBeVisible();
     await expect(brief).toContainText('MISSION BRIEF · NEO');
     await expect(page.getByTestId('brief-mission')).toHaveText('MISSION: Call every email SPAM or NOT SPAM, then verify your calls');
-    await expect(page.getByTestId('brief-step-0')).toContainText('Drag each email from the right');
+    await expect(page.getByTestId('brief-step-0')).toContainText('Drag each email from the left');
     await expect(page.getByTestId('brief-win')).toContainText('You start with 3 hearts.');
     await expect(page.getByTestId('brief-power')).toContainText('SHIELD, 2 uses');
     await expect(page.getByTestId('brief-start')).toContainText('Start mission');

@@ -57,12 +57,12 @@ async function dragSideways(page: Page, item: string, zone: string): Promise<voi
 }
 
 test.describe('Train the Model', () => {
-  test('emails sit one per line to the right of the bins', async ({ page }) => {
+  test('emails sit one per line to the left of the bins', async ({ page }) => {
     await startTrainingLab(page);
     const bin = (await page.getByTestId('dnd-zone-spam').boundingBox())!;
     const rows = await Promise.all(M1G1_ROUND1.map(([id]) => page.getByTestId(`dnd-item-${id}`).boundingBox()));
     for (const [i, r] of rows.entries()) {
-      expect(r!.x, 'email is right of the bins').toBeGreaterThanOrEqual(bin.x + bin.width);
+      expect(r!.x + r!.width, 'email is left of the bins').toBeLessThanOrEqual(bin.x);
       if (i > 0) expect(r!.y, 'one line after the other').toBeGreaterThanOrEqual(rows[i - 1]!.y + rows[i - 1]!.height);
     }
   });

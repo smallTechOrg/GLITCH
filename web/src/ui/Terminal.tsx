@@ -1,7 +1,7 @@
 // v3 `.term` / `.term.out`: dark console box with a small yellow heading (YOUR PROMPT, NOVA REPLIES).
 import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { border, colors, fontSize } from '../theme/tokens';
+import { border, colors, fontSize, shadows } from '../theme/tokens';
 import { PixelText } from './PixelText';
 
 export interface TerminalProps {
@@ -24,7 +24,7 @@ export function Terminal({ label, text, variant = 'default', children, testID, s
 }
 
 const styles = StyleSheet.create({
-  term: { backgroundColor: colors.deep, borderWidth: border.width, borderColor: colors.ln, paddingVertical: 6, paddingHorizontal: 8 },
+  term: { backgroundColor: colors.deep, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, paddingVertical: 6, paddingHorizontal: 8, boxShadow: shadows.well },
   out: { borderColor: colors.ln, borderLeftColor: colors.ok },
   label: { marginBottom: 2 },
 });

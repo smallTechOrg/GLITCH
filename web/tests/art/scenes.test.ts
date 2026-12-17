@@ -1,11 +1,9 @@
-// A2 scenes: every scene id renders at 192×80 (and other sizes), v3 composition spot
-// checks, ambient frames differ where the spec says, deterministic output.
-import { SCENE_H, SCENE_IDS, SCENE_W, type FrameBuffer, type SceneId } from '@/contracts/art';
+// Scenes: every id renders at 192×80 layout units (double-resolution pixels) and other sizes, ambient frames differ where the spec says, deterministic output.
+import { ART_DENSITY, SCENE_H, SCENE_IDS, SCENE_W, type FrameBuffer, type SceneId } from '@/contracts/art';
 import { SC, drawScene } from '@/art/scenes';
-import { AMBIENT_PAL, AMBIENT_SCENES, ambientFrame, cityWindowLit, labScreenLit } from '@/art/ambient';
+import { AMBIENT_PAL, AMBIENT_SCENES, ambientFrame, nodeLit, windowLit } from '@/art/ambient';
 import { sceneBuffer } from '@/art/Scene';
 import { PAL } from '@/pixel/palette';
-import { rnd } from '@/pixel/primitives';
 
 const opaque = (fb: FrameBuffer): number => {
   let n = 0;
@@ -28,10 +26,10 @@ describe('drawScene — sizes and coverage', () => {
     expect(Object.keys(SC).sort()).toEqual([...SCENE_IDS].sort());
   });
 
-  it.each(SCENE_IDS)('%s renders a mostly-opaque 192×80 framebuffer on both frames', (id) => {
+  it.each(SCENE_IDS)('%s renders a mostly-opaque 384×160 framebuffer on both frames', (id) => {
     for (const f of [0, 1] as const) {
       const fb = drawScene(id, undefined, undefined, f);
-      expect([fb.w, fb.h]).toEqual([SCENE_W, SCENE_H]);
+      expect([fb.w, fb.h]).toEqual([SCENE_W * ART_DENSITY, SCENE_H * ART_DENSITY]);
       expect(opaque(fb)).toBeGreaterThan(SCENE_W * SCENE_H * 0.9);
       expect(fb.get(0, 0)).not.toBe('');
     }
@@ -39,9 +37,9 @@ describe('drawScene — sizes and coverage', () => {
 
   it('renders at other sizes without throwing (compositions clip like v3 canvas)', () => {
     for (const id of SCENE_IDS) {
-      for (const [w, h] of [[64, 20], [320, 120], [1, 1]] as const) {
+      for (const [w, h] of [[64, 20], [320, 120], [400, 48], [1, 1]] as const) {
         const fb = drawScene(id, w, h);
-        expect([fb.w, fb.h]).toEqual([w, h]);
+        expect([fb.w, fb.h]).toEqual([w * ART_DENSITY, h * ART_DENSITY]);
         expect(opaque(fb)).toBeGreaterThan(0);
       }
     }
@@ -60,56 +58,28 @@ describe('drawScene — sizes and coverage', () => {
   });
 });
 
-describe('v3 SC compositions (frame 0)', () => {
-  it('meadow: sky band, grass, tree trunk', () => {
-    const fb = drawScene('meadow');
-    expect(fb.get(0, 0)).toBe('#2f8fff');
-    expect(fb.get(5, 78)).toBe('#2a7f44');
-    expect(fb.get(10, 60)).toBe(PAL.N); // tree(10,60) trunk
+describe('what each scene shows (frame 0)', () => {
+  it('lab: training network on the big screen', () => {
+    expect(count(drawScene('lab'), PAL.e)).toBeGreaterThan(300);
   });
-
-  it('lab: wall, grid line, TRAIN label, screen cells follow v3 rnd', () => {
-    const fb = drawScene('lab');
-    expect(fb.get(1, 1)).toBe('#0d2531');
-    expect(fb.get(0, 1)).toBe('#123546');
-    expect(fb.get(86, 40)).toBe(PAL.c); // 'T' of TRAIN
-    for (let j = 0; j < 6; j++) { // row 6 is partly under the TRAIN label
-      for (let i = 0; i < 15; i++) {
-        expect(fb.get(66 + i * 4, 12 + j * 5)).toBe(rnd(i * 3 + j * 11) > 0.5 ? PAL.e : '#031318');
-      }
-    }
-  });
-
-  it('forge: brick wall, furnace mouth, anvil', () => {
+  it('forge: a fire with a bright core', () => {
     const fb = drawScene('forge');
-    expect(['#3a2620', '#33211b', '#2a1a16']).toContain(fb.get(1, 1));
-    expect(fb.get(67, 17)).toBe('#3b2c28'); // hood overlaps the furnace top
-    expect(count(fb, '#120907')).toBeGreaterThan(100); // furnace mouth surround
-    expect(fb.get(30, 52)).toBe(PAL.k);
-    expect(count(fb, '#fff2a8')).toBeGreaterThan(200);
+    expect(count(fb, PAL.y)).toBeGreaterThan(40);
+    expect(count(fb, '#140806')).toBeGreaterThan(400); // hearth opening
   });
-
-  it('city: night band, moon, HIRE sign', () => {
-    const fb = drawScene('city');
-    expect(fb.get(77, 25)).toBe('#ff2e9a');
-    expect(fb.get(82, 28)).toBe(PAL.m); // 'H'
-    expect(fb.get(155, 12)).toBe('#fff6c8'); // lit crescent edge (gap between buildings)
-    expect(fb.get(160, 12)).toBe('#0f0a30'); // moon shadow
-    expect(fb.get(96, 50)).toBe('#3a2a7a'); // sign pole
+  it('city: lit HIRE sign', () => {
+    expect(count(drawScene('city'), AMBIENT_PAL.hireBorder)).toBeGreaterThan(100);
   });
-
-  it('news: cork board, desk, lamp, NEWS label', () => {
+  it('news: lamp, clippings and red pins', () => {
     const fb = drawScene('news');
-    expect(fb.get(59, 11)).toBe('#d9c79a');
-    expect(fb.get(50, 49)).toBe(PAL.N);
-    expect(fb.get(125, 40)).toBe(PAL.y);
-    expect(fb.get(88, 1)).toBe(PAL.r); // 'N'
+    expect(count(fb, AMBIENT_PAL.lampWarm)).toBeGreaterThan(10);
+    expect(count(fb, '#fbf7e6')).toBeGreaterThan(500);
+    expect(count(fb, PAL.r)).toBeGreaterThan(20);
   });
-
-  it('title: dark sky, skyline, 12 glitch lines in pink/teal', () => {
-    const fb = drawScene('title');
-    expect(fb.get(1, 79)).toBe('#060414');
+  it('title: colour-split glitch lines that leave the sky behind the logo clear', () => {
+    const fb = drawScene('title', 320, 80);
     expect(count(fb, PAL.m) + count(fb, PAL.c)).toBeGreaterThan(100);
+    for (let y = 0; y < 60; y++) for (let x = 250; x < 390; x++) expect([PAL.m, PAL.c]).not.toContain(fb.get(x, y));
   });
 });
 
@@ -121,33 +91,28 @@ describe('ambient frames', () => {
     }
   });
 
-  it('lab screen pixels blink (some cells flip, most stay)', () => {
+  it('lab network activity moves (some nodes change, some stay)', () => {
     let flipped = 0;
-    for (let j = 0; j < 7; j++) for (let i = 0; i < 15; i++) if (labScreenLit(i, j, 0) !== labScreenLit(i, j, 1)) flipped++;
-    expect(flipped).toBeGreaterThan(5);
-    expect(flipped).toBeLessThan(60);
+    for (let l = 0; l < 4; l++) for (let n = 0; n < 5; n++) if (nodeLit(l, n, 0) !== nodeLit(l, n, 1)) flipped++;
+    expect(flipped).toBeGreaterThan(2);
+    expect(flipped).toBeLessThan(18);
   });
 
-  it('forge fire flickers: the flame grows taller on frame 1', () => {
-    const a = drawScene('forge', SCENE_W, SCENE_H, 0);
-    const b = drawScene('forge', SCENE_W, SCENE_H, 1);
-    expect(count(b, '#fff2a8')).toBeGreaterThan(count(a, '#fff2a8'));
+  it('forge fire flickers', () => {
+    expect(count(drawScene('forge', SCENE_W, SCENE_H, 1), PAL.y)).not.toBe(count(drawScene('forge'), PAL.y));
   });
 
   it('city windows twinkle and the HIRE sign flickers', () => {
     let flipped = 0;
-    for (let i = 0; i < 16; i++) for (let j = 0; j < 9; j++) for (let k = 0; k < 2; k++) if (cityWindowLit(i, j, k, 0) !== cityWindowLit(i, j, k, 1)) flipped++;
+    for (let i = 0; i < 16; i++) for (let j = 0; j < 9; j++) for (let k = 0; k < 4; k++) if (windowLit(i, j, k, 0.4, 0) !== windowLit(i, j, k, 0.4, 1)) flipped++;
     expect(flipped).toBeGreaterThan(5);
     const b = drawScene('city', SCENE_W, SCENE_H, 1);
-    expect(b.get(77, 25)).toBe(AMBIENT_PAL.hireBorderDim);
-    expect(b.get(82, 28)).toBe(AMBIENT_PAL.hireTextDim);
+    expect(count(b, AMBIENT_PAL.hireBorder)).toBe(0);
+    expect(count(b, AMBIENT_PAL.hireBorderDim)).toBeGreaterThan(100);
   });
 
   it('news lamp glow pulses', () => {
-    expect(drawScene('news', SCENE_W, SCENE_H, 0).get(125, 43)).toBe(PAL.y);
-    const b = drawScene('news', SCENE_W, SCENE_H, 1);
-    expect(b.get(125, 43)).toBe(AMBIENT_PAL.lampHot);
-    expect(b.get(120, 48)).toBe(AMBIENT_PAL.lampPool);
+    expect(count(drawScene('news', SCENE_W, SCENE_H, 1), AMBIENT_PAL.lampHot)).toBeGreaterThan(10);
   });
 
   it('ambientFrame alternates 0/1 and is pinned to 0 under reduced motion', () => {

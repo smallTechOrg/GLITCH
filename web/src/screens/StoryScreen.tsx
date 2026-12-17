@@ -10,7 +10,7 @@ import { Icon } from '../art/Icon';
 import { Scene } from '../art/Scene';
 import { Sprite } from '../art/Sprite';
 import { characterColor, characterName } from '../content/heroes';
-import { getModule, type ModuleDef } from '../content/modules';
+import { getModule, moduleNumber, type ModuleDef } from '../content/modules';
 import { STORY, STORY_COPY, slideText, type Slide } from '../content/story';
 import { advanceTarget, heroOf, isStepDone, isStepStartable } from '../engine/progression';
 import { ANIM } from '../a11y/stepped';
@@ -18,10 +18,10 @@ import { useStepAnimation } from '../a11y/useStepAnimation';
 import { useTypewriter } from '../a11y/useTypewriter';
 import { finishStory } from '../state/actions';
 import { useGlitchStore } from '../state/store';
-import { border, colors, fontSize, layout } from '../theme/tokens';
+import { border, colors, fontSize, layout, shadows } from '../theme/tokens';
 import { PixelText } from '../ui/PixelText';
 import { useFocusRing } from '../ui/focus';
-import { STORYTIME } from './copy';
+import { GAME, STORYTIME } from './copy';
 import { LockedScreen } from './LockedScreen';
 import { goFlow, isTouchDevice } from './nav';
 
@@ -114,6 +114,7 @@ function StoryPlayer({ mod }: { mod: ModuleId }): React.JSX.Element {
   return (
     <View style={[styles.cut, { borderColor: m.color }]}>
       <View style={styles.top}>
+        <PixelText size={fontSize.tiny} color={m.color} numberOfLines={1}>{GAME.tagLine(moduleNumber(m.id), m.title)}</PixelText>
         <View testID="story-progress" accessible accessibilityLabel={STORYTIME.progress(k + 1, slides.length)} style={styles.pips}>
           {slides.map((_, j) => (
             <View key={j} style={[styles.pip, j < k ? styles.pipDone : j === k ? { backgroundColor: m.color } : styles.pipAhead]} />
@@ -164,59 +165,87 @@ function TypedText({ text, color = colors.tx }: { text: string; color?: string }
   );
 }
 
+/** The dialogue box every talking slide shares: speaker (optional), typed text, ▼ once done. */
+function Dialog({ name, nameColor, text, done, attached = false }: { name?: string; nameColor?: string; text: string; done: boolean; attached?: boolean }): React.JSX.Element {
+  return (
+    <View style={[styles.dlg, attached ? styles.dlgAttached : null]}>
+      {name ? <PixelText size={fontSize.small} color={nameColor ?? colors.ac}>{name}</PixelText> : null}
+      <TypedText text={text} />
+      <PixelText size={fontSize.tiny} color={done ? colors.ac : 'transparent'} style={styles.nx} accessibilityElementsHidden importantForAccessibility="no">{STORY_COPY.next}</PixelText>
+    </View>
+  );
+}
+
+/** Headings sit above the artwork (never painted across it), so they read cleanly on any scene. */
+function Heading({ kicker, kickerColor, title, titleSize, sub }: { kicker: string; kickerColor: string; title: string; titleSize: number; sub?: string }): React.JSX.Element {
+  return (
+    <View style={styles.heading}>
+      <PixelText size={fontSize.small} color={kickerColor} style={styles.center}>{kicker}</PixelText>
+      <PixelText size={titleSize} color={colors.ac} accessibilityRole="header" style={styles.center}>{title}</PixelText>
+      {sub !== undefined ? <PixelText testID="story-text" long size={fontSize.body} color={colors.white} style={styles.center}>{sub}</PixelText> : null}
+    </View>
+  );
+}
+
 function SlideView({ slide, m, hero, text, done }: SlideViewProps): React.JSX.Element {
   switch (slide.t) {
     case 'title':
       return (
-        <View style={styles.titleSlide}>
-          <View style={StyleSheet.absoluteFill}>
-            <Scene id={m.scene} ambient />
-          </View>
-          <View style={styles.titleText}>
-            <PixelText size={fontSize.small} color={m.color}>{slide.h}</PixelText>
-            <PixelText size={fontSize.h1} color={colors.ac} bold accessibilityRole="header" style={styles.center}>{slide.s}</PixelText>
-            <PixelText testID="story-text" long size={fontSize.body} color={colors.white} style={styles.center}>{slide.x}</PixelText>
-          </View>
-          <View style={styles.chars}>
-            <Sprite id={hero} scale={5} animate="bob" />
+        <View style={styles.slide}>
+          <Heading kicker={slide.h} kickerColor={m.color} title={slide.s} titleSize={fontSize.h1} sub={slide.x} />
+          <View style={styles.ban}>
+            <View style={StyleSheet.absoluteFill}>
+              <Scene id={m.scene} ambient />
+            </View>
+            <View style={styles.chars}>
+              <Sprite id={hero} scale={5} animate="bob" grounded />
+            </View>
           </View>
         </View>
       );
     case 'portrait':
       return (
-        <View style={styles.portrait}>
-          <Sprite id={slide.w} scale={6} outlined animate={done ? 'none' : 'talk'} />
-          <View style={styles.ptext}>
-            <PixelText size={fontSize.h3} bold color={characterColor(slide.w)}>{characterName(slide.w)}</PixelText>
-            <TypedText text={text} />
+        <View style={styles.slide}>
+          <View style={[styles.ban, styles.banJoined]}>
+            <View style={StyleSheet.absoluteFill}>
+              <Scene id={m.scene} filter="half" />
+            </View>
+            <View style={styles.chars}>
+              <Sprite id={slide.w} scale={8} outlined animate={done ? 'none' : 'talk'} />
+            </View>
           </View>
+          <Dialog name={characterName(slide.w)} nameColor={characterColor(slide.w)} text={text} done={done} attached />
         </View>
       );
     case 'icons':
       return (
-        <View style={styles.iconsSlide}>
-          <View style={styles.iconGrid}>
-            {slide.ic.map((ic, j) => (
-              <PopIcon key={`${ic}-${j}`} name={ic} caption={slide.cap[j] ?? ''} delayMs={j * 120} />
-            ))}
+        <View style={styles.slide}>
+          <View style={[styles.ban, styles.banJoined]}>
+            <View style={StyleSheet.absoluteFill}>
+              <Scene id={m.scene} filter="dim" />
+            </View>
+            <View style={[styles.kb, styles.iconGrid]}>
+              {slide.ic.map((ic, j) => (
+                <PopIcon key={`${ic}-${j}`} name={ic} caption={slide.cap[j] ?? ''} delayMs={j * 120} />
+              ))}
+            </View>
           </View>
-          <TypedText text={text} />
+          <Dialog text={text} done={done} attached />
         </View>
       );
     case 'key':
       return (
-        <View style={styles.keySlide}>
-          <View style={styles.keyBan}>
+        <View style={styles.slide}>
+          <Heading kicker={STORY_COPY.keyIdea} kickerColor={m.color} title={slide.k} titleSize={fontSize.h2} />
+          <View style={[styles.ban, styles.banJoined, styles.keyBan]}>
             <View style={StyleSheet.absoluteFill}>
               <Scene id={m.scene} filter="dim" />
             </View>
             <View style={styles.kb}>
-              <PixelText size={fontSize.tiny} color={colors.ac}>{STORY_COPY.keyIdea}</PixelText>
-              <PixelText size={fontSize.h2} bold color={colors.white} accessibilityRole="header" style={styles.center}>{slide.k}</PixelText>
-              <Icon name={m.icon} scale={5} outlined />
+              <Icon name={m.icon} scale={6} outlined />
             </View>
           </View>
-          <TypedText text={text} />
+          <Dialog text={text} done={done} attached />
         </View>
       );
     case 'scene':
@@ -224,21 +253,17 @@ function SlideView({ slide, m, hero, text, done }: SlideViewProps): React.JSX.El
       const who: CharacterId = slide.w;
       const scale = slide.big ? 6 : 5;
       return (
-        <View style={styles.sceneSlide}>
-          <View style={[styles.sceneBan, slide.big ? styles.sceneBig : null]}>
+        <View style={styles.slide}>
+          <View style={[styles.ban, styles.banJoined]}>
             <View style={StyleSheet.absoluteFill}>
               <Scene id={m.scene} ambient />
             </View>
             <View style={styles.chars}>
-              <Sprite id={hero} scale={scale} />
-              <Sprite id={who} scale={scale} animate={done ? 'bob' : 'talk'} />
+              <Sprite id={hero} scale={scale} grounded />
+              <Sprite id={who} scale={scale} animate={done ? 'bob' : 'talk'} grounded />
             </View>
           </View>
-          <View style={styles.dlg}>
-            <PixelText size={fontSize.small} bold color={characterColor(who)}>{characterName(who)}</PixelText>
-            <TypedText text={text} />
-            {done ? <PixelText size={fontSize.tiny} color={colors.ac} style={styles.nx}>{STORY_COPY.next}</PixelText> : null}
-          </View>
+          <Dialog name={characterName(who)} nameColor={characterColor(who)} text={text} done={done} attached />
         </View>
       );
     }
@@ -249,39 +274,40 @@ function PopIcon({ name, caption, delayMs }: { name: IconId; caption: string; de
   const v = useStepAnimation({ ...ANIM.pop, delayMs });
   return (
     <Animated.View style={[styles.ii, { opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }] }]}>
-      <Icon name={name} scale={6} outlined />
-      <PixelText size={fontSize.tiny} color={colors.white}>{caption}</PixelText>
+      <Icon name={name} scale={7} outlined />
+      <PixelText size={fontSize.small} color={colors.white}>{caption}</PixelText>
     </Animated.View>
   );
 }
 
+// Every slide uses the same frame: one width, one artwork height, one dialogue box.
+const STAGE_W = 1040;
+const ART_H = 400;
+
 const styles = StyleSheet.create({
-  cut: { flex: 1, minHeight: 0, backgroundColor: colors.cutBg, padding: 8, gap: 6, borderTopWidth: border.width },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  tap: { flex: 1, minHeight: 0, gap: 6 },
+  cut: { flex: 1, minHeight: 0, backgroundColor: colors.cutBg, paddingVertical: 10, paddingHorizontal: 16, gap: 8, borderTopWidth: border.width },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  tap: { flex: 1, minHeight: 0, gap: 8 },
   pips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  pip: { flexGrow: 1, flexBasis: 10, maxWidth: 40, height: 6 },
+  pip: { borderRadius: 2, flexGrow: 1, flexBasis: 10, maxWidth: 48, height: 8 },
   pipDone: { backgroundColor: colors.white },
   pipAhead: { backgroundColor: colors.cutPipAhead },
-  skip: { minHeight: layout.minTouch, minWidth: layout.minTouch, justifyContent: 'center', paddingHorizontal: 10, borderWidth: border.thin, borderColor: colors.white },
-  stage: { flex: 1, minHeight: 0, width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', justifyContent: 'center' },
+  skip: { minHeight: layout.minTouch, minWidth: layout.minTouch, justifyContent: 'center', paddingHorizontal: 12, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.frame, backgroundColor: colors.bg2 },
+  stage: { flex: 1, minHeight: 0, width: '100%', maxWidth: STAGE_W, alignSelf: 'center', justifyContent: 'center' },
   hint: { textAlign: 'center' },
   center: { textAlign: 'center' },
-  typed: { minHeight: 48 },
-  titleSlide: { flex: 1, maxHeight: 420, borderWidth: border.width, borderColor: colors.ln, overflow: 'hidden' },
-  titleText: { position: 'absolute', top: 30, left: 12, right: 12, alignItems: 'center', gap: 10 },
+  typed: { minHeight: 44 },
+  slide: { flexShrink: 1, minHeight: 0, gap: 12 },
+  heading: { alignItems: 'center', gap: 8, paddingHorizontal: 12 },
+  ban: { flexShrink: 1, height: ART_H, minHeight: 160, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.frame, overflow: 'hidden' },
+  banJoined: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  keyBan: { height: ART_H - 80 },
   chars: { position: 'absolute', bottom: 8, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 30 },
-  portrait: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 16 },
-  ptext: { flex: 1, minWidth: 200, gap: 8 },
-  iconsSlide: { gap: 16 },
-  iconGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
-  ii: { alignItems: 'center', gap: 4, width: 90 },
-  keySlide: { flex: 1, maxHeight: 420, gap: 10 },
-  keyBan: { flex: 1, minHeight: 0, borderWidth: border.width, borderColor: colors.ln, overflow: 'hidden' },
-  kb: { position: 'absolute', top: 0, bottom: 0, left: 12, right: 12, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  sceneSlide: { flex: 1, maxHeight: 460, gap: 0 },
-  sceneBan: { flex: 1, minHeight: 0, borderWidth: border.width, borderColor: colors.ln, overflow: 'hidden' },
-  sceneBig: { maxHeight: 400 },
-  dlg: { backgroundColor: colors.deep, borderWidth: border.width, borderColor: colors.white, borderTopWidth: 0, padding: 10, gap: 4 },
-  nx: { alignSelf: 'flex-end' },
+  iconGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignContent: 'center', gap: 24 },
+  ii: { alignItems: 'center', gap: 8, width: 120 },
+  kb: { position: 'absolute', top: 0, bottom: 0, left: 12, right: 12, alignItems: 'center', justifyContent: 'center' },
+  // Attached to the artwork above it, so the box and the scene read as one panel.
+  dlg: { backgroundColor: colors.bg2, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.frame, paddingVertical: 12, paddingHorizontal: 16, gap: 6, boxShadow: shadows.well },
+  dlgAttached: { marginTop: -12, borderTopWidth: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
+  nx: { alignSelf: 'flex-end', marginTop: -8 },
 });

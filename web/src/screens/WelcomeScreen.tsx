@@ -12,7 +12,7 @@ import { NPCS } from '../content/heroes';
 import { completeOnboarding } from '../state/actions';
 import { pixelText } from '../theme/fonts';
 import { castScale } from '../theme/responsive';
-import { border, colors, fontSize } from '../theme/tokens';
+import { border, colors, fontSize, shadows } from '../theme/tokens';
 import { Card } from '../ui/Card';
 import { GlitchLogo } from '../ui/GlitchLogo';
 import { Page } from '../ui/Page';
@@ -25,23 +25,26 @@ const CAST: readonly NpcId[] = ['z', 'k', 'd', 'n'];
 export function WelcomeScreen(): React.JSX.Element {
   const [name, setName] = useState('');
   const [focused, setFocused] = useState(false);
-  const scale = castScale(useWindowDimensions().width);
+  const base = castScale(useWindowDimensions().width);
+  const scale = base === 4 ? 5 : base;
   const finish = (n: string | null): void => {
     completeOnboarding(n);
     router.replace(HOME_HREF);
   };
   return (
-    <Page testID="welcome-screen">
+    <Page testID="welcome-screen" style={styles.page}>
       <View style={styles.banner}>
-        <Scene id="title" ambient />
+        <Scene id="title" w={320} h={80} ambient />
         <View style={styles.titleWrap}>
           <GlitchLogo size={fontSize.h1} shadow={4} accessibilityRole="header" testID="welcome-logo" />
-          <PixelText size={fontSize.small} color={colors.white}>{WELCOME.subtitle}</PixelText>
+          <View style={styles.subtitle}>
+            <PixelText size={fontSize.small} color={colors.white}>{WELCOME.subtitle}</PixelText>
+          </View>
         </View>
         <View style={[styles.cast, scale < 4 ? styles.castNarrow : null]}>
           {CAST.map((id, i) => (
             <View key={id} style={styles.castMember}>
-              <Sprite id={id} scale={scale} animate="bob" delayMs={i * 250} />
+              <Sprite id={id} scale={scale} animate="bob" delayMs={i * 250} grounded />
               <View style={styles.nameTag}>
                 <PixelText size={fontSize.tiny} color={NPCS[id].color}>{NPCS[id].name}</PixelText>
               </View>
@@ -77,15 +80,18 @@ export function WelcomeScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  banner: { height: 220, borderWidth: border.width, borderColor: colors.ln, overflow: 'hidden', marginTop: 4 },
-  titleWrap: { position: 'absolute', top: 14, left: 0, right: 0, alignItems: 'center', gap: 4, paddingHorizontal: 8 },
-  cast: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 20 },
+  // Tall enough that the title and subtitle sit in clear sky above the cast, never behind a sprite.
+  page: { flexGrow: 1, justifyContent: 'center' },
+  banner: { flexGrow: 1, minHeight: 270, maxHeight: 380, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, overflow: 'hidden', marginTop: 4 },
+  titleWrap: { position: 'absolute', top: 20, left: 0, right: 0, alignItems: 'center', gap: 8, paddingHorizontal: 8 },
+  cast: { position: 'absolute', bottom: 4, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 28 },
   castNarrow: { gap: 6 },
-  castMember: { alignItems: 'center' },
+  castMember: { alignItems: 'center', gap: 6 },
   nameTag: { backgroundColor: colors.overlay, paddingHorizontal: 4 },
-  card: { marginTop: 8, alignSelf: 'center', width: '100%', maxWidth: 440, gap: 4 },
+  subtitle: { backgroundColor: colors.overlay, paddingVertical: 2, paddingHorizontal: 8 },
+  card: { marginTop: 10, alignSelf: 'center', width: '100%', maxWidth: 560, gap: 6 },
   tag: { marginBottom: 4 },
-  input: { color: colors.tx, backgroundColor: colors.deep, borderWidth: border.width, borderColor: colors.ln, paddingVertical: 8, paddingHorizontal: 12, minHeight: 44 },
+  input: { color: colors.tx, backgroundColor: colors.deep, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, paddingVertical: 8, paddingHorizontal: 12, minHeight: 44, boxShadow: shadows.well },
   inputFocus: { borderColor: colors.ac },
   center: { textAlign: 'center' },
   foot: { marginTop: 4 },

@@ -64,7 +64,7 @@ export function MistakeRecap({ mistakes, explanations }: MistakeRecapProps): Rea
 }
 
 const styles = StyleSheet.create({
-  box: { alignSelf: 'stretch', maxWidth: 640, width: '100%', gap: 4, borderWidth: border.thin, borderColor: colors.ln, paddingVertical: 6, paddingHorizontal: 10 },
+  box: { alignSelf: 'center', maxWidth: 860, width: '100%', gap: 4, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, paddingVertical: 6, paddingHorizontal: 10 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   nav: { minHeight: 32, minWidth: 40, paddingVertical: 0 },
   row: { gap: 2 },

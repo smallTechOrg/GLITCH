@@ -2,7 +2,7 @@
 // ←/→ ±1, PageUp/PageDown ±10, Home/End, visible − / + buttons, drag/tap on the track.
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { PanResponder, Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { border, colors, fontSize, layout } from '../theme/tokens';
+import { border, colors, fontSize, layout, shadows } from '../theme/tokens';
 import { PixelButton } from './PixelButton';
 import { PixelText } from './PixelText';
 import { useFocusRing } from './focus';
@@ -134,8 +134,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   btn: { minHeight: SLIDER_ROW, minWidth: layout.minTouch, paddingVertical: 0 },
   track: { flex: 1, height: SLIDER_ROW, justifyContent: 'center', cursor: 'pointer' },
-  trough: { height: 10, backgroundColor: colors.deep, borderWidth: border.thin, borderColor: colors.ln },
+  trough: { height: 10, backgroundColor: colors.deep, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.well },
   fill: { height: '100%', backgroundColor: colors.ac },
-  thumb: { position: 'absolute', width: 14, height: 24, marginLeft: -7, backgroundColor: colors.ac, borderWidth: border.thin, borderColor: colors.white },
+  thumb: { position: 'absolute', width: 14, height: 24, marginLeft: -7, backgroundColor: colors.ac, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.white },
   disabled: { opacity: 0.5 },
 });

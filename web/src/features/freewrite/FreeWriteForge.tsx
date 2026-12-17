@@ -218,47 +218,57 @@ export function FreeWriteForge({ api, onPassed, client, now = defaultNow, makeId
           <PixelButton testID="fw-send" label={sendLabel} variant="primary" disabled={!canSend} onPress={() => void send()} />
         )}
       </View>
+      {/* Wide screens: under the editor, where there is room for the log to open. */}
+      {wide ? <PromptLog /> : null}
       </View>
 
-      <View style={[styles.column, wide ? styles.columnWide : null]}>
+      <View style={[styles.column, wide ? styles.resultWide : null]}>
       {busy ? <NovaThinking reducedMotion={api.reducedMotion} /> : null}
 
       {outcome && (!narrow || !showEditor) ? (
         <View testID="fw-result" style={styles.result}>
+          {/* Score and FINISH share the top row, so the whole result fits one screen. */}
+          <View style={styles.scoreRow}>
+            <PixelText testID="fw-score" size={fontSize.h3} color={outcome.passed ? colors.ok : colors.no} style={styles.flex}>{`${outcome.leversHit}/5 LEVERS`}</PixelText>
+            {outcome.passed ? <PixelButton testID="fw-finish" label={COPY.finish} variant="primary" disabled={finished} onPress={finish} /> : null}
+          </View>
           <ReplyBox label={outcome.replyLabel} reply={outcome.reply} demo={outcome.demo} />
           <LeverChips levers={outcome.levers} />
-          <PixelText testID="fw-score" size={fontSize.h3} color={outcome.passed ? colors.ok : colors.no}>{`${outcome.leversHit}/5 LEVERS`}</PixelText>
           <View testID="fw-tip" style={styles.tip}>
             <PixelText size={fontSize.tiny} color={colors.ac}>{COPY.tipLabel}</PixelText>
             <PixelText long size={fontSize.small}>{outcome.tip}</PixelText>
           </View>
-          {outcome.passed ? <PixelButton testID="fw-finish" label={COPY.finish} variant="primary" disabled={finished} onPress={finish} /> : null}
           {!outcome.passed && narrow ? <PixelButton testID="fw-edit" label={COPY.edit} variant="primary" disabled={api.over} onPress={() => setEditing(true)} /> : null}
         </View>
       ) : null}
 
-      {narrow && outcome ? null : <PromptLog />}
+      {wide || (narrow && outcome) ? null : <PromptLog />}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 6 },
-  wrapWide: { flexDirection: 'row' },
-  column: { gap: 4 },
+  wrap: { gap: 8 },
+  wrapWide: { flexDirection: 'row', gap: 16 },
+  column: { gap: 6 },
   columnWide: { flex: 1, minWidth: 0 },
+  // NOVA's reply is the longest text on the screen, so it gets the wider column.
+  resultWide: { flex: 1.5, minWidth: 0 },
+  scoreRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  flex: { flex: 1, minWidth: 0 },
   hidden: { display: 'none' },
   goalCard: { paddingVertical: 6, paddingHorizontal: 8 },
-  banner: { backgroundColor: colors.ac, borderWidth: border.width, borderColor: colors.ink, padding: 4 },
+  banner: { backgroundColor: colors.ac, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ink, padding: 4 },
   editor: { gap: 2 },
   input: {
     color: colors.tx,
     backgroundColor: colors.deep,
-    borderWidth: border.width,
+    borderWidth: border.width, borderRadius: border.radius,
     borderColor: colors.ln,
-    padding: 6,
-    minHeight: 76,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    minHeight: 132,
     minWidth: layout.minTouch,
     textAlignVertical: 'top',
   },

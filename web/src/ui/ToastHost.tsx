@@ -3,7 +3,7 @@ import React from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { ANIM } from '../a11y/stepped';
 import { useStepAnimation } from '../a11y/useStepAnimation';
-import { border, colors, fontSize } from '../theme/tokens';
+import { border, colors, fontSize, shadows } from '../theme/tokens';
 import { PixelText } from './PixelText';
 import { useToastStore } from './toast';
 
@@ -27,6 +27,7 @@ export function ToastHost(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  host: { position: 'absolute', left: 0, right: 0, bottom: 20, alignItems: 'center', zIndex: 300 },
-  toast: { backgroundColor: colors.ac, borderWidth: border.width, borderColor: colors.white, paddingVertical: 10, paddingHorizontal: 14, maxWidth: '92%' },
+  // Top centre, just under the top bar: clear of the activity, the drop zones and the storytime hint.
+  host: { position: 'absolute', left: 0, right: 0, top: 58, alignItems: 'center', zIndex: 300 },
+  toast: { backgroundColor: colors.ac, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.acEdge, paddingVertical: 10, paddingHorizontal: 16, maxWidth: 560, boxShadow: shadows.primary },
 });

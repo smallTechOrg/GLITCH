@@ -176,7 +176,7 @@ function focusGameBody(): void {
 const styles = StyleSheet.create({
   panel: {
     backgroundColor: colors.deep,
-    borderWidth: border.width,
+    borderWidth: border.width, borderRadius: border.radius,
     borderColor: colors.bl,
     boxShadow: shadows.card,
     padding: 12,

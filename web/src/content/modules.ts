@@ -50,7 +50,7 @@ export const GAME_META: Readonly<Record<GameId, GameMeta>> = {
     title: 'Train the Model',
     goal: 'MISSION: Call every email SPAM or NOT SPAM, then verify your calls',
     intro: 'Drag each email into a bin. Then hit VERIFY.',
-    steps: ['Drag each email from the right into SPAM or NOT SPAM.', 'Press VERIFY. Your calls get checked right next to each email.', 'Round 2 uses new emails. See how the model did too.'],
+    steps: ['Drag each email from the left into SPAM or NOT SPAM.', 'Press VERIFY. Your calls get checked right next to each email.', 'Round 2 uses new emails. See how the model did too.'],
   },
   m1g2: {
     title: 'Fact or Glitch',

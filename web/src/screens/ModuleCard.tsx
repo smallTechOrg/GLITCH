@@ -11,7 +11,7 @@ import { Icon } from '../art/Icon';
 import { Scene } from '../art/Scene';
 import { Sprite } from '../art/Sprite';
 import { isModuleDone, isModuleOpen, isStepOpenInModule, stepsDoneIn } from '../engine/progression';
-import { border, colors, fontSize } from '../theme/tokens';
+import { border, colors, fontSize, shadows } from '../theme/tokens';
 import { Bar } from '../ui/Bar';
 import { PixelText } from '../ui/PixelText';
 import { HOME } from './copy';
@@ -45,7 +45,7 @@ export function ModuleCard({ mod, state }: ModuleCardProps): React.JSX.Element {
       </View>
       <View style={[styles.body, open ? { borderColor: mod.color } : null]}>
         <View style={styles.banner}>
-          <Scene id={mod.scene} filter={open ? 'none' : 'locked'} />
+          <Scene id={mod.scene} w={400} h={48} filter={open ? 'none' : 'locked'} />
           <View style={styles.overlay}>
             <Icon name={mod.icon} scale={4} />
             {hero ? <Sprite id={hero} crop="head" scale={3} /> : null}
@@ -96,15 +96,15 @@ const styles = StyleSheet.create({
   mod: { flexDirection: 'row', gap: 14 },
   modStacked: { flexDirection: 'column', gap: 8 },
   locked: { opacity: 0.8 },
-  num: { width: 46, height: 46, backgroundColor: colors.cd, borderWidth: border.width, alignItems: 'center', justifyContent: 'center' },
-  body: { flex: 1, minWidth: 0, backgroundColor: colors.cd, borderWidth: border.width, borderColor: colors.ln, overflow: 'hidden' },
-  banner: { height: 120, overflow: 'hidden', borderBottomWidth: border.width, borderBottomColor: colors.ln },
+  num: { width: 46, height: 46, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, alignItems: 'center', justifyContent: 'center', boxShadow: shadows.panel },
+  body: { flex: 1, minWidth: 0, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, overflow: 'hidden', boxShadow: shadows.panel },
+  banner: { height: 136, overflow: 'hidden', borderBottomWidth: border.width, borderBottomColor: colors.ln },
   overlay: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 0, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingVertical: 8, paddingHorizontal: 12 },
   inner: { padding: 14 },
   innerStacked: { padding: 10 },
   statusRow: { flexDirection: 'row', flexWrap: 'wrap' },
   title: { marginVertical: 4 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 10 },
-  tag: { paddingVertical: 4, paddingHorizontal: 6, borderWidth: border.thin, borderColor: colors.ln, maxWidth: '100%' },
+  tag: { paddingVertical: 4, paddingHorizontal: 6, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, maxWidth: '100%' },
   steps: { gap: 6, marginTop: 10 },
 });

@@ -4,6 +4,33 @@ Visual identity = v3 (dark indigo grid background, chunky 3 px pixel borders wit
 drop shadows, v3 colour tokens `--bg #0d0a24 … --pk #ff6bb5` from line 4, sprite palette `PAL`
 from line 160). Upgrade = crisper, richer, smoother, mobile-first and accessible.
 
+## Desktop design pass (2026-12-14) — overrides everything below where they differ
+- **Desktop only.** GLITCH is played on desktop computers. Layouts are designed for 1280×720 and up;
+  `e2e/fit.spec.ts` checks 1366×768 and 1280×720 (the phone viewport is gone). Max content width 1260 px.
+- **Type.** Press Start 2P everywhere, one weight: no faux-bold shadow; emphasis is size + colour.
+  The font is drawn on an 8×8 grid and is only crisp when its size in *physical* pixels is a
+  multiple of 8, so every size is snapped to the screen's pixel grid at start-up
+  (`crispFontSize` in theme/tokens.ts, using devicePixelRatio): at 100 % scaling text is 16 px,
+  section titles 24, big titles 32; at 125 % Windows scaling they are 12.8 / 19.2 / 25.6 CSS px
+  (16 / 24 / 32 screen px). Line height 1.5×, also on whole screen pixels. `fit.spec` fails on any
+  text off the grid and also runs a 1536×730 @1.25× viewport (a 1080p laptop at 125 %).
+- **Art and surfaces (2026-12-15).** Sprites, icons and scenes are drawn at double resolution
+  (`ART_DENSITY = 2`) in the same layout units, with shared shading helpers in `pixel/paint.ts`.
+  Panels, buttons and wells use the bevel `shadows` tokens and notched pixel corners
+  (`border.radius` + `corner-shape: notch`; a small curve where unsupported). Game rows grow to fill
+  the board up to a cap. OFF toggles are neutral; red is only for mistakes and unmet goals.
+- **Drag and drop:** choices on the left, drop zones on the right (SortBoard `side`, m1g1 emails/bins).
+  The choice tray is a solid panel; drop zones are sunken wells tinted in the zone's
+  colour (`ui/zoneColors.ts`), brighter on hover and when filled.
+- **Storytime:** the module tag (`MODULE n · TITLE`) sits in the top row beside the progress pips. On
+  title and key-idea slides the heading sits *above* the artwork, never painted across it. Every
+  slide shares one frame: 1040 px stage, one artwork height, one dialogue box (speaker, text, ▼).
+- **Toasts** appear top-centre just under the top bar, clear of the activity and the storytime hint.
+- **LOG OUT** (`topbar-logout`, beside SETTINGS, as in v3): parks the active player's save under their
+  nickname (case-insensitive; Skip = its own slot) in `glitch.v1.profiles` and returns to Welcome.
+  Entering that nickname on Welcome restores it; any other nickname starts fresh. No passwords: it is
+  for several players sharing one PC (`state/profiles.ts`).
+
 ## Playtest revision (2026-11-02) — overrides the rest of this file where they differ
 - **One screen, no scrolling** for games, the mission brief, hero select, storytime, settings and the
   win/fail screens: `e2e/fit.spec.ts` fails on anything that scrolls or falls off screen at 1366×768,
@@ -22,7 +49,7 @@ from line 160). Upgrade = crisper, richer, smoother, mobile-first and accessible
   the module cards in play order and numbered by their place in the course.
 - **Hero select:** `hero-intro` / `hero-intro-text`: the selected hero introduces themself.
 - **Recap** shows one mistake at a time: `recap-prev`, `recap-next`, `recap-page`.
-- **Deck mode** (`SortBoard deck`): `deck-tab-<itemId>`; layout `side` puts zones left of the items.
+- **Deck mode** (`SortBoard deck`): `deck-tab-<itemId>`; layout `side` puts the items left of the zones.
 - **Other test ids:** m1g1 `m1g1-verify`, `m1g1-next`, `m1g1-called`, `m1g1-call-<id>`,
   `m1g1-verify-<id>`, `m1g1-model-<id>`; m3g2 `m3g2-case-<id>`, `m3g2-group-a|b`, `m3g2-decide`,
   `m3g2-question`, `m3g2-option-a|b|c`; m4g1 `m4g1-excerpt-<id>`, `m4g1-citation-<id>`;

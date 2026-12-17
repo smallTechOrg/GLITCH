@@ -3,7 +3,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { IconId } from '../contracts/art';
 import { Icon } from '../art/Icon';
-import { border, colors, fontSize } from '../theme/tokens';
+import { border, colors, fontSize, shadows } from '../theme/tokens';
 import { PixelText } from './PixelText';
 
 export interface StatTileProps {
@@ -26,7 +26,7 @@ export function StatTile({ value, label, icon, testID }: StatTileProps): React.J
 }
 
 const styles = StyleSheet.create({
-  tile: { flexGrow: 1, flexBasis: 150, backgroundColor: colors.cd, borderWidth: border.width, borderColor: colors.ln, padding: 12 },
+  tile: { flexGrow: 1, flexBasis: 150, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, padding: 12, boxShadow: shadows.panel },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   label: { marginTop: 6 },
 });

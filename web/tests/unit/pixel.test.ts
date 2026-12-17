@@ -4,6 +4,8 @@ import { createFrameBuffer, crop, outline, parseColor, scaleUp } from '@/pixel/f
 import { band, cir, dith, mtn, px1, rc, rnd, shuf, txt } from '@/pixel/primitives';
 import { drawGrid } from '@/pixel/grid';
 import { PAL } from '@/pixel/palette';
+import { pixelFit } from '@/pixel/PixelImage';
+import { smooth2x } from '@/pixel/paint';
 import { FONT3 } from '@/pixel/font3';
 import { base64, clearPixelCache, encodePng, pixelAsset, pixelCacheStats, toDataUri } from '@/pixel/png';
 import { IC, V3_ICON_COUNT } from '@/art/icons';
@@ -144,7 +146,7 @@ describe('icons + grids', () => {
     expect(o.get(1, 1)).toBe('#ff0000');
     expect([o.get(0, 1), o.get(2, 1), o.get(1, 0), o.get(1, 2)]).toEqual(['#ffffff', '#ffffff', '#ffffff', '#ffffff']);
     expect(o.get(0, 0)).toBe('');
-    expect(iconBuffer('star', true).w).toBe(14);
+    expect(iconBuffer('star', true).w).toBe(26);
   });
 
   it('crop and scaleUp keep pixels crisp', () => {
@@ -187,15 +189,40 @@ describe('PNG encoding', () => {
   });
 });
 
-describe('art stubs (A2 replaces)', () => {
+describe('double-resolution art on real screens', () => {
+  it('every icon is 24×24, outlined and not empty', () => {
+    for (const name of Object.keys(IC) as (keyof typeof IC)[]) {
+      const fb = iconBuffer(name);
+      expect([name, fb.w, fb.h]).toEqual([name, 24, 24]);
+      expect(count(fb)).toBeGreaterThan(60);
+      expect(count(fb, PAL.k)).toBeGreaterThan(10);
+    }
+  });
+
+  it('pixelFit lands art on whole screen pixels when that changes its size by 21 % or less', () => {
+    expect(pixelFit(2, 2, 1)).toEqual({ px: 1, crisp: true });
+    expect(pixelFit(2, 2, 1.25)).toEqual({ px: 0.8, crisp: true }); // 1 screen px, not 1.25
+    expect(pixelFit(3, 2, 1.25)).toEqual({ px: 1.6, crisp: true });
+    expect(pixelFit(3, 2, 1)).toEqual({ px: 1.5, crisp: false }); // 1 or 2 would be a third off
+    for (let s = 2; s <= 8; s++) expect(pixelFit(s, 2, 1.25).crisp).toBe(true);
+  });
+
+  it('smooth2x doubles the size and rounds outer corners by one pixel', () => {
+    const fb = createFrameBuffer(3, 3);
+    fb.fill(0, 0, 3, 3, '#ff0000');
+    expect(count(smooth2x(fb), '#ff0000')).toBe(36 - 4);
+  });
+});
+
+describe('art buffers', () => {
   it('return correctly sized character and scene buffers', () => {
-    expect([drawCharacter('scout').w, drawCharacter('scout').h]).toEqual([24, 32]);
-    expect([drawCharacter('n', 'think', 2).w, drawCharacter('n').h]).toEqual([24, 28]);
+    expect([drawCharacter('scout').w, drawCharacter('scout').h]).toEqual([48, 64]);
+    expect([drawCharacter('n', 'think', 2).w, drawCharacter('n').h]).toEqual([48, 56]);
     for (const id of SCENE_IDS) {
       const s = drawScene(id);
-      expect([s.w, s.h]).toEqual([192, 80]);
+      expect([s.w, s.h]).toEqual([384, 160]);
       expect(s.get(0, 0)).not.toBe('');
     }
-    expect(drawScene('lab', 64, 20).w).toBe(64);
+    expect(drawScene('lab', 64, 20).w).toBe(128);
   });
 });

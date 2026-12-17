@@ -10,7 +10,7 @@ export const WELCOME = {
   nicknamePlaceholder: 'Type a nickname',
   start: '▶ Start playing',
   skip: 'Skip',
-  foot: 'Saved on this device only. No account needed.',
+  foot: 'Saved on this device only. No account needed. Logged out? Type the same nickname to carry on.',
 } as const;
 
 export const HOME = {

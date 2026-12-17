@@ -115,7 +115,7 @@ export function PickList({
 
   const total = targetCount(state);
   return (
-    <View>
+    <View style={styles.wrap}>
       <View style={styles.paper}>
         <PixelText size={fontSize.tiny} color={colors.paperTag} style={styles.ptag}>{paperTag}</PixelText>
         {order.map((i, pos) => {
@@ -184,13 +184,15 @@ function Line({ index, num, line, mark, targetTag, safeTag, showSafeNote, disabl
 }
 
 const styles = StyleSheet.create({
-  paper: { backgroundColor: colors.paper, borderWidth: border.width, borderColor: colors.ink, paddingVertical: 2, paddingHorizontal: 4, gap: 2, boxShadow: shadows.paper },
-  ptag: { marginBottom: 0 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 0, paddingHorizontal: 8, minHeight: 32, backgroundColor: colors.paperLine, borderWidth: border.thin, borderColor: colors.paperBorder },
+  wrap: { flexGrow: 1 },
+  // Lines grow to fill the paper on tall screens, up to a comfortable height.
+  paper: { flexGrow: 1, maxHeight: 620, backgroundColor: colors.paper, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ink, paddingVertical: 6, paddingHorizontal: 8, gap: 4, boxShadow: shadows.paper },
+  ptag: { marginBottom: 2 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2, paddingHorizontal: 10, minHeight: 34, flexGrow: 1, maxHeight: 76, backgroundColor: colors.paperLine, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.paperBorder },
   hid: { backgroundColor: colors.redacted, borderColor: colors.redactedBorder },
   text: { flex: 1, minWidth: 0 },
   target: { backgroundColor: colors.sayBad, borderColor: colors.no },
   safe: { backgroundColor: colors.sayGood },
-  tg: { paddingVertical: 1, paddingHorizontal: 6 },
-  found: { marginTop: 4 },
+  tg: { borderRadius: border.radius, paddingVertical: 1, paddingHorizontal: 6 },
+  found: { marginTop: 10 },
 });

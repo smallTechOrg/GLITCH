@@ -7,6 +7,8 @@ import type { BadgeId, GameId, HeroId, LeverId, ModuleId, StepId } from './ids';
 export const STATE_VERSION = 4 as const;
 export const STATE_STORAGE_KEY = 'glitch.v1.state';
 export const DEVICE_STORAGE_KEY = 'glitch.v1.device';
+/** Logged-out players on this device: { [NICKNAME upper-cased, '' = no nickname]: PersistedState }. */
+export const PROFILES_STORAGE_KEY = 'glitch.v1.profiles';
 export const NICKNAME_MAX = 20;
 export const PROMPT_HISTORY_MAX = 50;
 export const DEFAULT_DISPLAY_NAME = 'PLAYER 1';
