@@ -265,7 +265,9 @@ function GameFrame({ mod, gameId }: { mod: ModuleId; gameId: GameId }): React.JS
 
   const bubbleView = (
     <View style={styles.sayRow}>
-      <SpeechBubble text={bubble.text} mood={bubble.mood} version={bubble.v} style={styles.bubble} />
+      <View style={styles.bubbleClip}>
+        <SpeechBubble text={bubble.text} mood={bubble.mood} version={bubble.v} style={styles.bubble} />
+      </View>
       {latest && latest.mistake.explain !== false ? (
         <View style={styles.ask}>
           <AskNovaWhy key={`${run}-${latest.index}`} mistake={latest.mistake} chipVisible={chipVisible} onExplained={onExplained} />
@@ -438,16 +440,18 @@ const styles = StyleSheet.create({
   shield: { marginLeft: 4 },
   goalStrip: { justifyContent: 'center', paddingVertical: roomy(6, 2), paddingHorizontal: 16, backgroundColor: colors.bg2, borderWidth: border.thin, borderColor: colors.ln, borderRadius: border.radius, boxShadow: `inset 4px 0px 0px ${colors.ac}, inset 0px 2px 0px ${colors.lit}` },
   goalBeside: { flex: 1, minWidth: 0 },
-  infoRow: { flexDirection: 'row', gap: 10 },
-  // Clipped so the bubble's pop animation never pokes past the frame's edge.
-  nova: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: roomy(4, 2), paddingHorizontal: 12, backgroundColor: colors.bg2, borderWidth: border.thin, borderColor: colors.ln, borderRadius: border.radius, boxShadow: shadows.panel, overflow: 'hidden' },
+  // Above the game body, so NOVA's open explanation bubble can hang over the activity.
+  infoRow: { flexDirection: 'row', gap: 10, zIndex: 30 },
+  nova: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: roomy(4, 2), paddingHorizontal: 12, backgroundColor: colors.bg2, borderWidth: border.thin, borderColor: colors.ln, borderRadius: border.radius, boxShadow: shadows.panel, zIndex: 30 },
   novaBeside: { flex: 1.3, minWidth: 0 },
   main: { flex: 1, minHeight: 0, gap: 4 },
   sayRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  // Capped and shrinkable: an open NOVA explanation wraps inside half the row instead of
-  // taking all of it and squeezing the speech bubble to a single column of letters.
-  ask: { alignSelf: 'center', flexShrink: 1, minWidth: 0, maxWidth: '55%' },
-  bubble: { flex: 1, minWidth: 0, minHeight: 34, paddingVertical: roomy(4, 2) },
+  // Clipped so the bubble's pop animation never pokes past the frame's edge (the left
+  // padding keeps the bubble's tail inside the clip).
+  bubbleClip: { flex: 1, minWidth: 0, alignSelf: 'stretch', justifyContent: 'center', overflow: 'hidden', paddingLeft: 8 },
+  // The chip / folded NOVA bubble: compact, never squeezes the speech bubble.
+  ask: { alignSelf: 'center', flexShrink: 0 },
+  bubble: { minWidth: 0, minHeight: 34, paddingVertical: roomy(4, 2) },
   body: { flex: 1, minHeight: 0, minWidth: 0 },
   bodyContent: { flexGrow: 1 },
   play: { flexGrow: 1, gap: roomy(10, 6) },

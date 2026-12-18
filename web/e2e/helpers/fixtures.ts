@@ -20,16 +20,19 @@ export async function autoDismissBrief(page: Page): Promise<void> {
   });
 }
 
+/** Keep the authored order of answer choices (the game shuffles them every play). */
+export async function keepAuthoredOrder(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    (globalThis as { __GLITCH_NO_SHUFFLE__?: boolean }).__GLITCH_NO_SHUFFLE__ = true;
+  });
+}
+
 export const test = base.extend<GlitchFixtures>({
   // Most specs play games, so the brief that opens a first play is dismissed for them. Specs about
   // the brief itself are tagged @keepBrief; fit.spec.ts measures it, so it opens it by hand.
   page: async ({ page }, use, testInfo) => {
     // Specs rely on the authored order of answer choices unless tagged @shuffle.
-    if (!testInfo.tags.includes('@shuffle')) {
-      await page.addInitScript(() => {
-        (globalThis as { __GLITCH_NO_SHUFFLE__?: boolean }).__GLITCH_NO_SHUFFLE__ = true;
-      });
-    }
+    if (!testInfo.tags.includes('@shuffle')) await keepAuthoredOrder(page);
     if (!testInfo.tags.includes('@keepBrief') && !testInfo.file.includes('fit.spec')) await autoDismissBrief(page);
     await use(page);
   },

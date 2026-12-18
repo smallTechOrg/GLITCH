@@ -2,13 +2,15 @@
 // Phase 3 → Mount points; ask-nova-why.md; spec/ui.md → Tutor NOVA). The exported names and the
 // props interface below are FROZEN (the Game Frame depends on them).
 //
-// chip (`ask-nova-why`) → tap → panel `nova-why-panel`: NOVA thinking (`nova-why-thinking`, static
+// chip (`ask-nova-why`) → tap → a NOVA pill (`nova-why-bubble`) with a speech bubble hanging below
+// it (`nova-why-panel`; HIDE `nova-why-minimize` folds it back into the pill, a tap on the pill
+// opens it again, CLOSE `nova-why-close` dismisses both). The bubble shows NOVA thinking (`nova-why-thinking`, static
 // under reduced motion) → the answer (`nova-why-text`, `nova-why-tip`, `nova-why-cost`, DEMO tag
 // for the fake provider) or the failure line + the canned miss message (`nova-why-offline`).
 // One request per mistake: the first tap locks the chip, and the per-page memo/in-flight map
 // (./explain) answers repeats without a network call. The game is never blocked.
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { announce } from '../../a11y/announce';
 import { NOVA_THINK_FPS } from '../../a11y/stepped';
 import { useFrameCycle } from '../../a11y/useStepAnimation';
@@ -57,6 +59,8 @@ type Phase =
 
 export function AskNovaWhy({ mistake, chipVisible, onExplained }: AskNovaWhyProps): React.JSX.Element | null {
   const [phase, setPhase] = useState<Phase>({ kind: 'chip' });
+  const [open, setOpen] = useState(true); // the answer bubble: open, or folded into the NOVA pill
+  const { height } = useWindowDimensions();
   const asked = useRef(false);
   const alive = useRef(true);
   const latest = useRef({ mistake, onExplained });
@@ -72,6 +76,7 @@ export function AskNovaWhy({ mistake, chipVisible, onExplained }: AskNovaWhyProp
   const ask = (): void => {
     if (asked.current || mistake.explain === false) return; // one request per mistake
     asked.current = true;
+    setOpen(true);
     setPhase({ kind: 'loading' });
     void askNovaWhy(mistake).then((o) => {
       if (!alive.current) return;
@@ -97,46 +102,76 @@ export function AskNovaWhy({ mistake, chipVisible, onExplained }: AskNovaWhyProp
     focusGameBody();
   };
 
+  const minimize = (): void => {
+    setOpen(false);
+    focusGameBody();
+  };
+
   if (phase.kind === 'closed') return null;
   if (phase.kind === 'chip') {
     if (!chipVisible || mistake.explain === false) return null;
     return <PixelButton testID="ask-nova-why" variant="small" label={TUTOR.chip} accessibilityHint={TUTOR.chipHint} onPress={ask} />;
   }
 
+  // The folded bubble stays in the hero row; the open bubble floats below it (over the game,
+  // never inside the clipped row), so a long answer is never cut off — it scrolls inside.
+  const ready = phase.kind !== 'loading';
   return (
-    <View testID="nova-why-panel" accessibilityLabel={TUTOR.panelLabel} style={styles.panel}>
-      <View style={styles.head}>
-        <Sprite id="n" frame="idle" crop="head" scale={2} />
-        {phase.kind === 'answer' && phase.data.provider === 'fake' ? (
-          <View accessible accessibilityRole="text" accessibilityLabel={TUTOR.demoLabel}>
-            <Tag testID="nova-why-demo-tag" label={TUTOR.demoTag} variant="soon" />
+    <View style={styles.anchor}>
+      <Pressable
+        testID="nova-why-bubble"
+        accessibilityRole="button"
+        accessibilityLabel={TUTOR.pillLabel}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((o) => !o)}
+        style={({ pressed }) => [styles.pill, open ? styles.pillOpen : null, pressed ? styles.pillPressed : null]}
+      >
+        <Sprite id="n" frame={ready ? 'idle' : 'think'} crop="head" scale={2} />
+        <PixelText size={fontSize.tiny} color={colors.ink} bold>{ready ? TUTOR.pillReady : TUTOR.pillThinking}</PixelText>
+        {ready && !open ? <View style={styles.pillDot} /> : null}
+      </Pressable>
+      {open ? (
+        <View testID="nova-why-panel" accessibilityLabel={TUTOR.panelLabel} style={[styles.panel, { maxHeight: Math.max(220, Math.min(440, Math.round(height * 0.6))) }]}>
+          <View pointerEvents="none" style={styles.tailOuter} />
+          <View pointerEvents="none" style={styles.tailInner} />
+          <View style={styles.head}>
+            <Sprite id="n" frame="idle" crop="head" scale={2} />
+            <PixelText size={fontSize.tiny} color={colors.ink} bold style={styles.headTitle}>{TUTOR.bubbleTitle}</PixelText>
+            {phase.kind === 'answer' && phase.data.provider === 'fake' ? (
+              <View accessible accessibilityRole="text" accessibilityLabel={TUTOR.demoLabel}>
+                <Tag testID="nova-why-demo-tag" label={TUTOR.demoTag} variant="soon" />
+              </View>
+            ) : null}
+            <PixelButton testID="nova-why-minimize" variant="small" label={TUTOR.minimize} accessibilityHint={TUTOR.minimizeHint} onPress={minimize} />
+            <PixelButton testID="nova-why-close" variant="small" label={TUTOR.close} accessibilityHint={TUTOR.closeHint} onPress={close} />
           </View>
-        ) : null}
-      </View>
-      {phase.kind === 'loading' ? <Thinking /> : null}
-      {phase.kind === 'answer' ? (
-        <View style={styles.body}>
-          <PixelText testID="nova-why-text" long size={fontSize.small} color={colors.tx}>{phase.data.text}</PixelText>
-          <PixelText testID="nova-why-tip" long size={fontSize.small} color={colors.ac}>{`${TUTOR.tipPrefix}${phase.data.tip}`}</PixelText>
-          <PixelText
-            testID="nova-why-cost"
-            size={fontSize.tiny}
-            color={phase.free ? colors.ok : colors.mu}
-            accessibilityLabel={phase.free ? TUTOR.costFreeLabel : TUTOR.costPaidLabel}
-          >
-            {phase.free ? TUTOR.costFree : TUTOR.costPaid}
-          </PixelText>
+          <ScrollView testID="nova-why-scroll" style={styles.scroll} contentContainerStyle={styles.body}>
+            {phase.kind === 'loading' ? <Thinking /> : null}
+            {phase.kind === 'answer' ? (
+              <>
+                <PixelText testID="nova-why-text" long size={fontSize.small} color={colors.ink}>{phase.data.text}</PixelText>
+                <View style={styles.tip}>
+                  <PixelText testID="nova-why-tip" long size={fontSize.small} color={colors.ink}>{`${TUTOR.tipPrefix}${phase.data.tip}`}</PixelText>
+                </View>
+                <PixelText
+                  testID="nova-why-cost"
+                  size={fontSize.tiny}
+                  color={phase.free ? colors.okDark : colors.paperNote}
+                  accessibilityLabel={phase.free ? TUTOR.costFreeLabel : TUTOR.costPaidLabel}
+                >
+                  {phase.free ? TUTOR.costFree : TUTOR.costPaid}
+                </PixelText>
+              </>
+            ) : null}
+            {phase.kind === 'fail' ? (
+              <View testID="nova-why-offline" accessible accessibilityRole="text" accessibilityLabel={`${phase.line} ${mistake.message}`} style={styles.body}>
+                <PixelText size={fontSize.tiny} color={colors.logoShadow}>{phase.line}</PixelText>
+                <PixelText long size={fontSize.small} color={colors.ink}>{mistake.message}</PixelText>
+              </View>
+            ) : null}
+          </ScrollView>
         </View>
       ) : null}
-      {phase.kind === 'fail' ? (
-        <View testID="nova-why-offline" accessible accessibilityRole="text" accessibilityLabel={`${phase.line} ${mistake.message}`} style={styles.body}>
-          <PixelText size={fontSize.tiny} color={colors.ac}>{phase.line}</PixelText>
-          <PixelText long size={fontSize.small} color={colors.tx}>{mistake.message}</PixelText>
-        </View>
-      ) : null}
-      <View style={styles.foot}>
-        <PixelButton testID="nova-why-close" variant="small" label={TUTOR.close} accessibilityHint={TUTOR.closeHint} onPress={close} />
-      </View>
     </View>
   );
 }
@@ -151,7 +186,7 @@ function Thinking(): React.JSX.Element {
   return (
     <View testID="nova-why-thinking" accessible accessibilityRole="progressbar" accessibilityLabel={TUTOR.thinking} aria-busy style={styles.thinking}>
       <Sprite id="n" frame="think" scale={2} testID={still ? 'nova-why-thinking-static' : 'nova-why-thinking-anim'} />
-      <PixelText size={fontSize.tiny} color={colors.bl}>{TUTOR.thinkingShown}</PixelText>
+      <PixelText size={fontSize.tiny} color={colors.ink}>{TUTOR.thinkingShown}</PixelText>
       {still ? null : (
         <View style={styles.dots} accessible={false}>
           {[0, 1, 2].map((i) => (
@@ -174,19 +209,37 @@ function focusGameBody(): void {
 }
 
 const styles = StyleSheet.create({
+  // The anchor sits at the right end of the hero row; the open bubble hangs below it.
+  anchor: { position: 'relative', alignItems: 'flex-end', zIndex: 40 },
+  pill: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    paddingVertical: 4, paddingHorizontal: 10,
+    backgroundColor: colors.sayBg,
+    borderWidth: border.width, borderRadius: border.radius, borderColor: colors.bl,
+    boxShadow: shadows.card,
+  },
+  pillOpen: { backgroundColor: colors.acLight, borderColor: colors.acDark },
+  pillPressed: { transform: [{ translateY: 2 }] },
+  pillDot: { width: 8, height: 8, backgroundColor: colors.no },
+  // A NOVA speech bubble: light card, stepped tail pointing up at the pill. Its body scrolls
+  // when an answer is longer than the bubble, so nothing is ever cut off.
   panel: {
-    backgroundColor: colors.deep,
+    position: 'absolute', top: '100%', right: 0, marginTop: 12,
+    width: 460,
+    backgroundColor: colors.sayBg,
     borderWidth: border.width, borderRadius: border.radius,
     borderColor: colors.bl,
     boxShadow: shadows.card,
-    padding: 12,
-    gap: 8,
-    maxHeight: 320,
-    overflow: 'hidden',
+    paddingVertical: 12, paddingHorizontal: 14,
+    gap: 10,
   },
+  tailOuter: { position: 'absolute', top: -10, right: 30, width: 12, height: 8, backgroundColor: colors.bl },
+  tailInner: { position: 'absolute', top: -4, right: 33, width: 6, height: 6, backgroundColor: colors.sayBg },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  body: { gap: 6 },
-  foot: { flexDirection: 'row', justifyContent: 'flex-end' },
+  headTitle: { flex: 1 },
+  scroll: { flexShrink: 1, minHeight: 0 },
+  body: { gap: 8 },
+  tip: { paddingVertical: 6, paddingHorizontal: 10, backgroundColor: colors.acLight, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.acDark },
   thinking: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dots: { flexDirection: 'row', gap: 4 },
   dot: { width: 6, height: 6, backgroundColor: colors.ln },

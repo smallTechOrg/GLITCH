@@ -9,6 +9,8 @@ body{height:100dvh;-webkit-font-smoothing:none;background-image:linear-gradient(
 /* Pixel corners: cut in a step where supported, a 4 px curve elsewhere. */
 *{corner-shape:notch;}
 #root{background:transparent;height:100dvh;}
+/* Scroll areas (NOVA's long replies, the prompt log) get a slim themed scrollbar, not the grey OS one. */
+*{scrollbar-width:thin;scrollbar-color:#4cc9ff #07051a;}
 [role=button]:focus-visible,[role=link]:focus-visible,[role=switch]:focus-visible,[role=slider]:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #ffffff !important;outline-offset:2px;}
 @media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important;}}
 `;

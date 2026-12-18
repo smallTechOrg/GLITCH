@@ -174,14 +174,19 @@ export function FreeWriteForge({ api, onPassed, client, now = defaultNow, makeId
 
   return (
     <View testID="fw-root" style={[styles.wrap, wide ? styles.wrapWide : null]}>
-      <View style={[styles.column, wide ? styles.columnWide : null, showEditor ? null : styles.hidden]}>
+      {/* Wide screens: the editor column sets the round's height (at least the screen's); its
+          prompt box grows into spare room and gives it back when the log opens. NOVA's result
+          column is laid over its slot (absolute fill), so a long reply never makes the round
+          taller: it scrolls inside NOVA's box. */}
+      <View style={[wide ? styles.columnWide : styles.column, showEditor ? null : styles.hidden]}>
+      <View style={wide ? [styles.column, styles.grow] : styles.contents}>
       <PixelText size={fontSize.h3} color={colors.ac} accessibilityRole="header">{COPY.header}</PixelText>
 
       <Card accent={colors.ac} style={styles.goalCard}>
         <PixelText testID="fw-goal" long size={fontSize.small} color={colors.tx}>{`${COPY.goalLabel} ${goal.goal}`}</PixelText>
       </Card>
 
-      <EnergyMeter state={energy} now={now()} testID="fw-energy" />
+      <EnergyMeter state={energy} now={now()} testID="fw-energy" hideRecharge={!!banner} />
 
       {banner ? (
         <View testID="fw-offline-banner" accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.banner}>
@@ -189,7 +194,7 @@ export function FreeWriteForge({ api, onPassed, client, now = defaultNow, makeId
         </View>
       ) : null}
 
-      <View style={styles.editor}>
+      <View style={[styles.editor, wide ? styles.editorWide : null]}>
         <PixelText size={fontSize.tiny} color={colors.mu} nativeID="fw-input-label">{COPY.inputLabel}</PixelText>
         <TextInput
           testID="fw-input"
@@ -208,7 +213,7 @@ export function FreeWriteForge({ api, onPassed, client, now = defaultNow, makeId
           aria-disabled={locked}
           onFocus={inputFocus.onFocus}
           onBlur={inputFocus.onBlur}
-          style={[styles.input, longTextStyle(readable, fontSize.body), locked ? styles.inputLocked : null, inputFocus.ring]}
+          style={[styles.input, wide ? styles.inputWide : null, longTextStyle(readable, fontSize.body), locked ? styles.inputLocked : null, inputFocus.ring]}
         />
         <PixelText testID="fw-count" size={fontSize.tiny} color={draft.length >= FREEWRITE_PROMPT_MAX ? colors.no : colors.mu} style={styles.count}>
           {`${draft.length}/${FREEWRITE_PROMPT_MAX}`}
@@ -221,18 +226,20 @@ export function FreeWriteForge({ api, onPassed, client, now = defaultNow, makeId
       {/* Wide screens: under the editor, where there is room for the log to open. */}
       {wide ? <PromptLog /> : null}
       </View>
+      </View>
 
-      <View style={[styles.column, wide ? styles.resultWide : null]}>
+      <View style={wide ? styles.resultWide : styles.column}>
+      <View style={wide ? [styles.column, styles.fillSlot] : styles.contents}>
       {busy ? <NovaThinking reducedMotion={api.reducedMotion} /> : null}
 
       {outcome && (!narrow || !showEditor) ? (
-        <View testID="fw-result" style={styles.result}>
+        <View testID="fw-result" style={[styles.result, wide ? styles.resultGrow : null]}>
           {/* Score and FINISH share the top row, so the whole result fits one screen. */}
           <View style={styles.scoreRow}>
             <PixelText testID="fw-score" size={fontSize.h3} color={outcome.passed ? colors.ok : colors.no} style={styles.flex}>{`${outcome.leversHit}/5 LEVERS`}</PixelText>
             {outcome.passed ? <PixelButton testID="fw-finish" label={COPY.finish} variant="primary" disabled={finished} onPress={finish} /> : null}
           </View>
-          <ReplyBox label={outcome.replyLabel} reply={outcome.reply} demo={outcome.demo} />
+          <ReplyBox label={outcome.replyLabel} reply={outcome.reply} demo={outcome.demo} fill={wide} />
           <LeverChips levers={outcome.levers} />
           <View testID="fw-tip" style={styles.tip}>
             <PixelText size={fontSize.tiny} color={colors.ac}>{COPY.tipLabel}</PixelText>
@@ -244,6 +251,7 @@ export function FreeWriteForge({ api, onPassed, client, now = defaultNow, makeId
 
       {wide || (narrow && outcome) ? null : <PromptLog />}
       </View>
+      </View>
     </View>
   );
 }
@@ -253,14 +261,19 @@ const styles = StyleSheet.create({
   wrapWide: { flexDirection: 'row', gap: 24 },
   column: { gap: roomy(12, 8) },
   columnWide: { flex: 1, minWidth: 0 },
+  grow: { flexGrow: 1 },
+  fillSlot: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   // NOVA's reply is the longest text on the screen, so it gets the wider column.
-  resultWide: { flex: 1.5, minWidth: 0 },
+  resultWide: { flex: 1.5, minWidth: 0, position: 'relative' },
+  resultGrow: { flexShrink: 1, minHeight: 0 },
+  contents: { gap: roomy(12, 8) },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   flex: { flex: 1, minWidth: 0 },
   hidden: { display: 'none' },
   goalCard: { paddingVertical: 10, paddingHorizontal: 14 },
   banner: { backgroundColor: colors.ac, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ink, paddingVertical: 8, paddingHorizontal: 12 },
   editor: { gap: 6 },
+  editorWide: { flexGrow: 1, flexShrink: 1, minHeight: 0 },
   input: {
     color: colors.tx,
     backgroundColor: colors.deep,
@@ -272,6 +285,8 @@ const styles = StyleSheet.create({
     minWidth: layout.minTouch,
     textAlignVertical: 'top',
   },
+  // Fills the room the column has (capped), shrinking to a still-comfortable box when tight.
+  inputWide: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: roomy(110, 88), maxHeight: 320 },
   inputLocked: { opacity: 0.6 },
   count: { alignSelf: 'flex-end' },
   result: { gap: roomy(12, 6) },

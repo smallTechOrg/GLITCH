@@ -6,7 +6,7 @@
 // a SECOND device replaying it gets the same variation from the cache with no energy spent.
 import type { Browser, Page, Response } from '@playwright/test';
 import { WEB_URL } from './helpers/config';
-import { test, expect, waitForApp, autoDismissBrief, API_URL } from './helpers/fixtures';
+import { test, expect, waitForApp, autoDismissBrief, keepAuthoredOrder, API_URL } from './helpers/fixtures';
 import { expectWin, pickLines } from './helpers/flows';
 
 const V3_LINE0 = '1. Machine learning finds patterns in training data.';
@@ -115,6 +115,8 @@ async function replayOnSecondDevice(browser: Browser, expected: NonNullable<Serv
   const errors: string[] = [];
   try {
     const pageB = await ctx.newPage();
+    // A context made by hand skips the fixture, so keep the authored line order here too.
+    await keepAuthoredOrder(pageB);
     pageB.on('pageerror', (e) => errors.push(e.message));
     const requests = trackScenarioRequests(pageB);
     await seed(pageB, { m1g2Done: true, version: 2 });

@@ -170,6 +170,46 @@ describe('cache miss (costs 1 energy)', () => {
   });
 });
 
+describe('the answer bubble folds away and opens again', () => {
+  it('HIDE folds the bubble into the NOVA pill; a tap reopens it with no new request; CLOSE removes both', async () => {
+    serve(() => json(200, { ok: true, data: DATA, energy: ENERGY }));
+    await mount();
+    await tapChip();
+    await settle();
+    expect(screen.getByTestId('nova-why-bubble').props.accessibilityState).toMatchObject({ expanded: true });
+    await fireEvent.press(screen.getByTestId('nova-why-minimize'));
+    expect(screen.queryByTestId('nova-why-panel')).toBeNull();
+    expect(screen.queryByTestId('nova-why-text')).toBeNull();
+    const pill = screen.getByTestId('nova-why-bubble');
+    expect(pill.props.accessibilityLabel).toBe(TUTOR.pillLabel);
+    expect(screen.getByText(TUTOR.pillReady)).toBeTruthy();
+
+    await fireEvent.press(pill);
+    expect(textOf('nova-why-text')).toBe(DATA.text);
+    expect(calls).toHaveLength(1);
+
+    await fireEvent.press(screen.getByTestId('nova-why-close'));
+    expect(screen.queryByTestId('nova-why-bubble')).toBeNull();
+    expect(screen.queryByTestId('nova-why-panel')).toBeNull();
+  });
+
+  it('can be folded while NOVA is still thinking; the answer waits in the pill', async () => {
+    let release: (r: Response) => void = () => undefined;
+    serve(() => new Promise<Response>((res) => (release = res)));
+    await mount();
+    await tapChip();
+    await settle();
+    expect(screen.getByText(TUTOR.pillThinking)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('nova-why-minimize'));
+    release(json(200, { ok: true, data: DATA, energy: ENERGY }));
+    await settle();
+    expect(screen.queryByTestId('nova-why-panel')).toBeNull();
+    expect(screen.getByText(TUTOR.pillReady)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('nova-why-bubble'));
+    expect(textOf('nova-why-text')).toBe(DATA.text);
+  });
+});
+
 describe('cache hit (free)', () => {
   it('server cached:true → "FREE · NOVA ALREADY KNEW THIS"; a real provider has no DEMO tag', async () => {
     serve(() => json(200, { ok: true, data: { ...DATA, cached: true, provider: 'router0' }, energy: { ...ENERGY, remaining: 10 } }));

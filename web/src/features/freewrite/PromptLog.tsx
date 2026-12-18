@@ -1,7 +1,7 @@
 // "YOUR PROMPT LOG" — collapsed by default; the last 5 on-device history entries with goal,
 // n/5, source tag (NOVA / OFFLINE / DEMO) and expandable prompt text. Device only.
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useGlitchStore } from '../../state/store';
 import { border, colors, fontSize, layout, shadows } from '../../theme/tokens';
 import { useFocusRing } from '../../ui/focus';
@@ -62,11 +62,11 @@ export function PromptLog(): React.JSX.Element {
         shown.length === 0 ? (
           <PixelText testID="fw-history-empty" size={fontSize.tiny} color={colors.mu}>{COPY.logEmpty}</PixelText>
         ) : (
-          <View style={styles.list}>
+          <ScrollView testID="fw-history-list" style={styles.listBox} contentContainerStyle={styles.list}>
             {shown.map((e, i) => (
               <Entry key={e.id} e={e} index={i} />
             ))}
-          </View>
+          </ScrollView>
         )
       ) : null}
     </View>
@@ -76,7 +76,9 @@ export function PromptLog(): React.JSX.Element {
 const styles = StyleSheet.create({
   wrap: { gap: 4 },
   toggle: { minHeight: layout.minTouch, justifyContent: 'center' },
-  list: { gap: 6 },
+  // Opening the log never pushes the page down: past ~3 entries it scrolls in place.
+  listBox: { maxHeight: 176, flexGrow: 0 },
+  list: { gap: 6, paddingRight: 6 },
   entry: { borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, backgroundColor: colors.deep, padding: 8, gap: 6, minHeight: layout.minTouch, boxShadow: shadows.well },
   entryHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   goal: { flexShrink: 1, flexGrow: 1 },
