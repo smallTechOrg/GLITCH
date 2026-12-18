@@ -12,7 +12,7 @@ import { Sprite } from '../art/Sprite';
 import { characterColor, characterName } from '../content/heroes';
 import { getModule, moduleNumber, type ModuleDef } from '../content/modules';
 import { STORY, STORY_COPY, slideText, type Slide } from '../content/story';
-import { advanceTarget, heroOf, isStepDone, isStepStartable } from '../engine/progression';
+import { heroOf, isStepDone, isStepStartable, nextAfter } from '../engine/progression';
 import { ANIM } from '../a11y/stepped';
 import { useStepAnimation } from '../a11y/useStepAnimation';
 import { useTypewriter } from '../a11y/useTypewriter';
@@ -73,7 +73,7 @@ function StoryPlayer({ mod }: { mod: ModuleId }): React.JSX.Element {
     if (finished.current) return;
     finished.current = true;
     finishStory(mod, new Date());
-    goFlow(advanceTarget(useGlitchStore.getState(), mod));
+    goFlow(nextAfter(useGlitchStore.getState(), `m${mod}s`));
   }, [mod]);
 
   const next = useCallback((): void => {

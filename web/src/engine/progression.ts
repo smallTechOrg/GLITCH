@@ -71,12 +71,33 @@ export function isLastOpenStep(s: Progress, game: GameId): boolean {
   return nextStepOf(s, moduleOfStep(game)) === null;
 }
 
+/** True when the step is the last one of its module (its win button reads "Finish module ▶"). */
+export function isFinalStep(id: StepId): boolean {
+  const list = stepsOf(moduleOfStep(id));
+  return list[list.length - 1]?.id === id;
+}
+
 export type FlowTarget = { kind: 'step'; step: StepId } | { kind: 'complete'; mod: ModuleId };
 
 /** v3 `advance`: the module's first not-done step, else its Module Complete screen. */
 export function advanceTarget(s: Progress, mod: ModuleId): FlowTarget {
   const next = nextStepOf(s, mod);
   return next ? { kind: 'step', step: next } : { kind: 'complete', mod };
+}
+
+/**
+ * Where to go after finishing `from`. In a module still in progress: its first not-done step
+ * (`advanceTarget`, so the player picks up where they left off). In a finished module, i.e. a
+ * replay: the next step in order, so the replay walks the whole module (hero → story → every game
+ * → Module Complete) instead of jumping to the end because every step is already done.
+ */
+export function nextAfter(s: Progress, from: StepId): FlowTarget {
+  const mod = moduleOfStep(from);
+  if (!isModuleDone(s, mod)) return advanceTarget(s, mod);
+  const list = stepsOf(mod);
+  const k = list.findIndex((st) => st.id === from);
+  const next = k >= 0 ? list[k + 1] : undefined;
+  return next ? { kind: 'step', step: next.id } : { kind: 'complete', mod };
 }
 
 export interface QuestBox {

@@ -414,6 +414,14 @@ describe('GameScreen · winning', () => {
     expect(router.navigate).toHaveBeenLastCalledWith('/module/1/complete');
   });
 
+  it('replaying the first game of a finished module: "Continue ▶" goes on to its second game', async () => {
+    await open('scout', { steps: { m1h: true, m1s: true, m1g1: true, m1g2: true } }, 'm1g1');
+    await press('probe-win');
+    expect(screen.getByTestId('win-continue')).toHaveTextContent('Continue ▶');
+    await press('win-continue');
+    expect(router.navigate).toHaveBeenLastCalledWith('/module/1/game/m1g2');
+  });
+
   it('clearing the first module of the course unlocks Boot Up; its last game is Inbox Filter', async () => {
     await renderWithProviders(<GameScreen mod={2} gameId="m2g1" />, { state: { ...M1_READY, steps: { m2h: true, m2s: true, m2g2: true } }, now: NOW });
     await press('probe-win');

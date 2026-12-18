@@ -88,6 +88,14 @@ describe('StoryScreen (reduced motion: text appears at once)', () => {
     expect(router.navigate).toHaveBeenCalledWith('/module/1/game/m1g1');
   });
 
+  it('replaying the story of a finished module leads into its first game, not Module Complete', async () => {
+    const steps = { m1h: true, m1s: true, m1g1: true, m1g2: true } as const;
+    await renderWithProviders(<StoryScreen mod={1} />, { state: { ...READY, steps, onceBonuses: { story1: true } }, now: NOW });
+    await fireEvent.press(screen.getByTestId('story-skip'));
+    expect(router.navigate).toHaveBeenCalledTimes(1);
+    expect(router.navigate).toHaveBeenCalledWith('/module/1/game/m1g1');
+  });
+
   it('finishing the fourth storytime unlocks Story Fan', async () => {
     const steps = { m1h: true, m1s: true, m1g1: true, m1g2: true, m2h: true, m2s: true, m2g1: true, m2g2: true, m3h: true, m3s: true, m3g1: true, m3g2: true, m4h: true } as const;
     await renderWithProviders(<StoryScreen mod={4} />, { state: { ...READY, steps }, now: NOW });

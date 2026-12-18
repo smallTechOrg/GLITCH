@@ -68,6 +68,12 @@ describe('HeroSelectScreen', () => {
     expect(router.navigate).toHaveBeenCalledWith('/module/2/story');
   });
 
+  it('replaying the hero select of a finished module goes on to its storytime', async () => {
+    await renderWithProviders(<HeroSelectScreen mod={1} />, { state: { ...BASE, steps: { m1h: true, m1s: true, m1g1: true, m1g2: true } }, now: NOW });
+    await fireEvent.press(screen.getByTestId('hero-enter'));
+    expect(router.navigate).toHaveBeenCalledWith('/module/1/story');
+  });
+
   it('a replayed hero select advances to the first not-done step', async () => {
     await renderWithProviders(<HeroSelectScreen mod={1} />, { state: { ...BASE, steps: { m1h: true, m1s: true } }, now: NOW });
     await fireEvent.press(screen.getByTestId('hero-enter'));

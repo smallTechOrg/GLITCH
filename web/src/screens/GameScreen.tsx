@@ -18,7 +18,7 @@ import { HEROES, POWER_ICON } from '../content/heroes';
 import { getModule, moduleNumber } from '../content/modules';
 import { GAMES } from '../games/registry';
 import { adaptFor } from '../engine/adapt';
-import { advanceTarget, heroOf, isLastOpenStep, isStepDone, isStepStartable } from '../engine/progression';
+import { heroOf, isFinalStep, isStepDone, isStepStartable, nextAfter } from '../engine/progression';
 import type { WinRewards } from '../engine/rewards';
 import {
   DEFAULT_MISS, WIN_LINE, applyMiss, applyPower, applyWin, canUsePower, commitPower, createSession, heartsLabel, isOver, powerLabel,
@@ -391,7 +391,7 @@ function FailView({ onRetry, mistakes, explanations }: { onRetry(): void } & Rec
 function WinView({
   gameId, mod, win, onReplay, mistakes, explanations,
 }: { gameId: GameId; mod: ModuleId; win: WinState; onReplay(): void } & RecapData): React.JSX.Element {
-  const lastStep = useGlitchStore((s) => isLastOpenStep(s, gameId));
+  const lastStep = isFinalStep(gameId);
   const { stars, gameXp, flawlessXp } = win.rewards;
   return (
     <View testID="win-screen" style={styles.res}>
@@ -422,7 +422,7 @@ function WinView({
           testID="win-continue"
           variant="primary"
           label={lastStep ? GAME.finishModule : GAME.continue}
-          onPress={() => goFlow(advanceTarget(useGlitchStore.getState(), mod))}
+          onPress={() => goFlow(nextAfter(useGlitchStore.getState(), gameId))}
         />
         <PixelButton testID="win-replay" label={GAME.replay} onPress={onReplay} />
       </View>

@@ -10,7 +10,7 @@ import { Scene } from '../art/Scene';
 import { Sprite } from '../art/Sprite';
 import { HEROES, POWER_ICON } from '../content/heroes';
 import { getModule, moduleNumber } from '../content/modules';
-import { advanceTarget, heroOf, isModuleOpen } from '../engine/progression';
+import { heroOf, isModuleOpen, nextAfter } from '../engine/progression';
 import { chooseHero } from '../state/actions';
 import { useGlitchStore } from '../state/store';
 import { border, colors, fontSize, layout, shadows } from '../theme/tokens';
@@ -33,7 +33,7 @@ export function HeroSelectScreen({ mod }: { mod: ModuleId }): React.JSX.Element 
 
   const enter = (): void => {
     chooseHero(mod, sel, new Date());
-    goFlow(advanceTarget(useGlitchStore.getState(), mod));
+    goFlow(nextAfter(useGlitchStore.getState(), `m${mod}h`));
   };
   const h = HEROES[sel];
 
