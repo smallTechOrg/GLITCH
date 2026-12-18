@@ -32,5 +32,5 @@ export function Tag({ label, variant = 'neutral', testID, style }: TagProps): Re
 }
 
 const styles = StyleSheet.create({
-  tag: { paddingVertical: 4, paddingHorizontal: 8, borderWidth: border.thin, borderRadius: border.radius, alignSelf: 'flex-start' },
+  tag: { paddingVertical: 4, paddingHorizontal: 10, borderWidth: border.thin, borderRadius: border.radius, alignSelf: 'flex-start' },
 });

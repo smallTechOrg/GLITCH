@@ -71,9 +71,9 @@ export function PixelButton({
 }
 
 const VARIANTS: Record<ButtonVariant, { box: ViewStyle; text: string; size: number }> = {
-  primary: { box: { backgroundColor: colors.ac, borderColor: colors.acEdge, boxShadow: shadows.primary, paddingVertical: 8, paddingHorizontal: 14 }, text: colors.ink, size: fontSize.ui },
-  secondary: { box: { backgroundColor: colors.cd, borderColor: colors.ln, boxShadow: shadows.button, paddingVertical: 8, paddingHorizontal: 14 }, text: colors.tx, size: fontSize.ui },
-  small: { box: { backgroundColor: colors.cd, borderColor: colors.ln, borderWidth: border.thin, borderRadius: border.radius, paddingVertical: 6, paddingHorizontal: 8, boxShadow: shadows.panel }, text: colors.bl, size: fontSize.tiny },
+  primary: { box: { backgroundColor: colors.ac, borderColor: colors.acEdge, boxShadow: shadows.primary, paddingVertical: 8, paddingHorizontal: 16 }, text: colors.ink, size: fontSize.ui },
+  secondary: { box: { backgroundColor: colors.cd, borderColor: colors.ln, boxShadow: shadows.button, paddingVertical: 8, paddingHorizontal: 16 }, text: colors.tx, size: fontSize.ui },
+  small: { box: { backgroundColor: colors.cd, borderColor: colors.ln, borderWidth: border.thin, borderRadius: border.radius, paddingVertical: 6, paddingHorizontal: 12, boxShadow: shadows.panel }, text: colors.bl, size: fontSize.tiny },
   link: { box: { backgroundColor: 'transparent', borderWidth: 0, paddingVertical: 6, paddingHorizontal: 4 }, text: colors.bl, size: fontSize.tiny },
 };
 

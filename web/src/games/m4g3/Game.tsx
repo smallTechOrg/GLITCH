@@ -112,11 +112,11 @@ export function DesignCompanionGame({ api }: { api: GameApi }): React.JSX.Elemen
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexGrow: 1, gap: 8 },
+  wrap: { flexGrow: 1, gap: 10 },
   columns: { gap: 8 },
-  columnsWide: { flexGrow: 1, maxHeight: 440, flexDirection: 'row', gap: 16 },
+  columnsWide: { flexGrow: 1, maxHeight: 500, flexDirection: 'row', gap: 16 },
   column: { flex: 1, minWidth: 0 },
-  controls: { gap: 8 },
+  controls: { gap: 12 },
   grow: { flexGrow: 1, maxHeight: 92 },
-  metrics: { gap: 8, padding: 10, backgroundColor: colors.bg2, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
+  metrics: { gap: 10, padding: 14, backgroundColor: colors.bg2, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
 });

@@ -9,7 +9,7 @@ import { Sprite } from '../art/Sprite';
 import { HEROES } from '../content/heroes';
 import { levelOf, xpIntoLevel } from '../engine/xp';
 import { useGlitchStore } from '../state/store';
-import { border, colors, fontSize, layout, shadows } from '../theme/tokens';
+import { border, colors, fontSize, layout, roomy, shadows } from '../theme/tokens';
 import { Bar } from '../ui/Bar';
 import { GlitchLogo } from '../ui/GlitchLogo';
 import { PixelButton } from '../ui/PixelButton';
@@ -65,13 +65,13 @@ export function TopBar(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2, paddingHorizontal: 14, backgroundColor: colors.deep, borderBottomWidth: border.width, borderBottomColor: colors.ln, zIndex: 50 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: roomy(6, 2), paddingHorizontal: 16, backgroundColor: colors.deep, borderBottomWidth: border.width, borderBottomColor: colors.ln, zIndex: 50 },
   barNarrow: { gap: 4, paddingHorizontal: 4 },
   logoBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 2 },
   homeNarrow: { paddingHorizontal: 4, minWidth: 40 },
-  right: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: layout.minTouch, paddingVertical: 2, paddingHorizontal: 8, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, backgroundColor: colors.cd, boxShadow: shadows.panel },
-  xp: { flexDirection: 'column', alignItems: 'stretch', justifyContent: 'center', gap: 3, minWidth: 104, flexShrink: 1 },
+  right: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: layout.minTouch, paddingVertical: 4, paddingHorizontal: 12, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, backgroundColor: colors.cd, boxShadow: shadows.panel },
+  xp: { flexDirection: 'column', alignItems: 'stretch', justifyContent: 'center', gap: 4, minWidth: 104, flexShrink: 1 },
   xpNarrow: { minWidth: 0, flexShrink: 0 },
-  xl: { flexDirection: 'row', justifyContent: 'space-between', columnGap: 8 },
+  xl: { flexDirection: 'row', justifyContent: 'space-between', columnGap: 20 },
 });

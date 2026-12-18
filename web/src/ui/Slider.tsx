@@ -129,9 +129,9 @@ export function Slider({ id, label, value, min, max, step = 1, disabled = false,
 const SLIDER_ROW = 34;
 
 const styles = StyleSheet.create({
-  wrap: { gap: 0 },
+  wrap: { gap: 4 },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   btn: { minHeight: SLIDER_ROW, minWidth: layout.minTouch, paddingVertical: 0 },
   track: { flex: 1, height: SLIDER_ROW, justifyContent: 'center', cursor: 'pointer' },
   trough: { height: 10, backgroundColor: colors.deep, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.well },

@@ -27,6 +27,9 @@ async function overflow(page: Page): Promise<string[]> {
       if (st.display === 'none' || st.visibility === 'hidden') continue;
       if (el.tagName === 'TEXTAREA') continue; // a long prompt scrolls inside its own box, like any editor
       const id = el.getAttribute('data-testid') ?? el.tagName;
+      // Long AI text (NOVA's free-write reply, an explanation, an opened prompt log) scrolls
+      // inside its own box by design; the screen around it must still fit (checked below).
+      if (['fw-reply-scroll', 'nova-why-scroll', 'fw-history-list'].includes(id)) continue;
       if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) {
         out.push(`scrolls: ${id} ${el.scrollHeight}>${el.clientHeight}`);
       }
@@ -34,7 +37,9 @@ async function overflow(page: Page): Promise<string[]> {
         out.push(`scrolls sideways: ${id} ${el.scrollWidth}>${el.clientWidth}`);
       }
       const testId = el.getAttribute('data-testid');
-      if (testId) {
+      // Text inside one of those boxes is clipped by it, not pushed off the screen.
+      const inBox = el.parentElement?.closest('[data-testid="fw-reply-scroll"],[data-testid="nova-why-scroll"],[data-testid="fw-history-list"]');
+      if (testId && !inBox) {
         const r = el.getBoundingClientRect();
         if (r.height > 0 && (r.bottom > vh + 1 || r.right > vw + 1)) out.push(`off-screen: ${testId} bottom=${Math.round(r.bottom)} right=${Math.round(r.right)}`);
       }
@@ -107,6 +112,37 @@ async function openGame(page: Page, id: GameId): Promise<void> {
   await expect(page.getByTestId('brief')).toBeVisible({ timeout: 20_000 });
 }
 
+/** Mocked API answers come from another origin (the API port), like the real ones. */
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+
+const PROMPT = 'Act as a patient tutor. I have a test on Friday and I am weak at fractions. Make a 3-day plan as a table, under 100 words.';
+
+/** ~150 words, the longest reply a live NOVA gives (freewrite_system.md). */
+const LONG_REPLY = [
+  'Here is your 3-day fractions plan.',
+  '**Day 1 · Understand.** Spend 20 minutes on what a fraction means: cut a paper strip into halves, quarters and eighths and label each piece. Then try 10 questions that compare two fractions with the same bottom number.',
+  '**Day 2 · Practise.** Learn to find a common bottom number. Do 12 adding and subtracting questions, checking each answer with your paper strips. Write down any step that confused you.',
+  '**Day 3 · Test yourself.** Do a mixed set of 15 questions with a 25 minute timer, like the real test. Mark it, then redo only the ones you got wrong and explain each fix out loud.',
+  'Tip for Friday: read every question twice, and simplify your final answer. You have got this!',
+].join('\n');
+
+/** Plays forges 1 and 2 of m2g2 to reach FREE WRITE (optionally checking the fit on the way). */
+async function toFreeWrite(page: Page, checkSteps: boolean): Promise<void> {
+  await openGame(page, 'm2g2');
+  await page.getByTestId('brief-start').click();
+  for (const k of [0, 1]) {
+    for (const [item, zone] of [['b1', 'task'], ['b2', 'ctx'], ['b3', 'role'], ['b4', 'fmt'], ['b5', 'lim']] as const) {
+      if (await page.getByTestId(`deck-tab-${item}`).count()) await page.getByTestId(`deck-tab-${item}`).click();
+      await page.getByTestId(`dnd-item-${item}`).click();
+      await page.getByTestId(`dnd-zone-${zone}`).click();
+      if (checkSteps && item === 'b4') await check(page, `m2g2-forge-${k}-nearly-full`);
+    }
+    await expect(page.getByTestId(`m2g2-built-${k + 1}`)).toBeVisible();
+    if (checkSteps) await check(page, `m2g2-built-${k}`);
+    await page.getByTestId('m2g2-next-forge').click();
+  }
+}
+
 for (const { dpr, ...viewport } of VIEWPORTS) {
   test.describe(`fits ${viewport.width}x${viewport.height}${dpr === 1 ? '' : `@${dpr}x`}`, () => {
     test.use({ viewport, deviceScaleFactor: dpr });
@@ -151,23 +187,73 @@ for (const { dpr, ...viewport } of VIEWPORTS) {
     });
 
     test('m2g2: a full forge, the built prompt, the free-write result', async ({ page }) => {
-      await openGame(page, 'm2g2');
-      await page.getByTestId('brief-start').click();
-      for (const k of [0, 1]) {
-        for (const [item, zone] of [['b1', 'task'], ['b2', 'ctx'], ['b3', 'role'], ['b4', 'fmt'], ['b5', 'lim']] as const) {
-          if (await page.getByTestId(`deck-tab-${item}`).count()) await page.getByTestId(`deck-tab-${item}`).click();
-          await page.getByTestId(`dnd-item-${item}`).click();
-          await page.getByTestId(`dnd-zone-${zone}`).click();
-          if (item === 'b4') await check(page, `m2g2-forge-${k}-nearly-full`);
-        }
-        await expect(page.getByTestId(`m2g2-built-${k + 1}`)).toBeVisible();
-        await check(page, `m2g2-built-${k}`);
-        await page.getByTestId('m2g2-next-forge').click();
-      }
-      await page.getByTestId('fw-input').fill('Act as a patient tutor. I have a test on Friday and I am weak at fractions. Make a 3-day plan as a table, under 100 words.');
+      await toFreeWrite(page, true);
+      await page.getByTestId('fw-input').fill(PROMPT);
       await page.getByTestId('fw-send').click();
       await expect(page.getByTestId('fw-result')).toBeVisible({ timeout: 20_000 });
       await check(page, 'm2g2-freewrite-result');
+    });
+
+    test('m2g2: a long live-length NOVA reply scrolls inside its box, not the screen', async ({ page }) => {
+      await page.route('**/v1/freewrite/evaluate', async (route) => {
+        const res = await route.fetch();
+        const body = (await res.json()) as { ok: boolean; data?: { reply: string; tip: string } };
+        if (body.data) {
+          body.data.reply = LONG_REPLY;
+          body.data.tip = 'Name who it is for, what you need, the format and a limit: your prompt did all four, so NOVA could give you a plan you can use today.';
+        }
+        await route.fulfill({ response: res, json: body });
+      });
+      await toFreeWrite(page, false);
+      await page.getByTestId('fw-input').fill(PROMPT);
+      await page.getByTestId('fw-send').click();
+      await expect(page.getByTestId('fw-result')).toBeVisible({ timeout: 20_000 });
+      await check(page, 'm2g2-freewrite-long');
+      // Everything in the result is on screen: score, the reply box, the levers and the tip.
+      for (const id of ['fw-score', 'fw-reply', 'fw-levers', 'fw-tip']) await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
+      // Opening the prompt log keeps the screen still too.
+      await page.getByTestId('fw-history-toggle').click();
+      await check(page, 'm2g2-freewrite-log');
+    });
+
+    test('m2g2: free write with a flat battery (banner + offline button)', async ({ page }) => {
+      await page.route('**/v1/energy', (route) =>
+        route.fulfill({ headers: CORS, json: { ok: true, data: {}, energy: { remaining: 0, limit: 10, resetsAt: new Date(Date.now() + 3 * 3600_000).toISOString() } } }),
+      );
+      await toFreeWrite(page, false);
+      await expect(page.getByTestId('fw-offline-banner')).toBeVisible();
+      await page.getByTestId('fw-input').fill(PROMPT);
+      await check(page, 'm2g2-freewrite-flat');
+      await page.getByTestId('fw-send').click();
+      await expect(page.getByTestId('fw-result')).toBeVisible();
+      await check(page, 'm2g2-freewrite-flat-result');
+    });
+
+    test('ask NOVA why: a long explanation opens as a bubble that fits, folds away and reopens', async ({ page }) => {
+      await page.route('**/v1/explain', (route) =>
+        route.fulfill({
+          headers: CORS,
+          json: {
+            ok: true,
+            data: { text: LONG_REPLY.split(/\s+/).slice(0, 60).join(' '), tip: 'Check the claim against something you already know before you trust it.', cached: false, provider: 'fake' },
+            energy: { remaining: 9, limit: 10, resetsAt: '2026-12-19T00:00:00Z' },
+          },
+        }),
+      );
+      await openGame(page, 'm1g2');
+      await page.getByTestId('brief-start').click();
+      await page.getByTestId('pick-line-0').click();
+      await page.getByTestId('ask-nova-why').click();
+      await expect(page.getByTestId('nova-why-text')).toBeVisible();
+      await check(page, 'nova-why-open');
+      await expect(page.getByTestId('nova-why-panel')).toBeInViewport({ ratio: 1 });
+      await page.getByTestId('nova-why-minimize').click();
+      await expect(page.getByTestId('nova-why-panel')).toHaveCount(0);
+      await check(page, 'nova-why-folded');
+      await page.getByTestId('nova-why-bubble').click();
+      await expect(page.getByTestId('nova-why-text')).toBeVisible();
+      await page.getByTestId('nova-why-close').click();
+      await expect(page.getByTestId('nova-why-bubble')).toHaveCount(0);
     });
 
     test('m4g1: asked NOVA, checked, sources placed', async ({ page }) => {

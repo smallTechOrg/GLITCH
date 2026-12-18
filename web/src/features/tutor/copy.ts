@@ -24,4 +24,11 @@ export const TUTOR = {
   noEnergy: "OUT OF AI ENERGY TODAY — here's the short version:",
   close: 'CLOSE',
   closeHint: 'Closes the explanation and returns to the game',
+  minimize: 'HIDE',
+  minimizeHint: 'Folds the explanation into a small NOVA bubble you can open again',
+  /** The folded bubble: what it says while NOVA is still thinking, and once the answer is in. */
+  pillThinking: '…',
+  pillReady: 'WHY?',
+  bubbleTitle: 'NOVA',
+  pillLabel: "Open NOVA's explanation",
 } as const;

@@ -145,21 +145,21 @@ function CountMetric({ id, label, value, goal, ok }: { id: string; label: string
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexGrow: 1, gap: 6 },
+  wrap: { flexGrow: 1, gap: 8 },
   columns: { gap: 8, marginTop: 4 },
   columnsWide: { flexGrow: 1, flexDirection: 'row', gap: 16 },
   column: { flex: 1, minWidth: 0 },
   // The emails get the wider share so their subjects read in full beside the score bar.
   listColumn: { flex: 1.5, minWidth: 0 },
-  list: { gap: 4 },
-  controls: { gap: 18, justifyContent: 'center', padding: 10, backgroundColor: colors.bg2, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 38, flexGrow: 1, maxHeight: 64, paddingVertical: 4, paddingHorizontal: 10, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
+  list: { gap: 6 },
+  controls: { gap: 20, justifyContent: 'center', paddingVertical: 12, paddingHorizontal: 20, backgroundColor: colors.bg2, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 38, flexGrow: 1, maxHeight: 64, paddingVertical: 4, paddingHorizontal: 14, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   rowBad: { borderColor: colors.no },
   rowText: { flex: 1, flexShrink: 1 },
   rowBar: { width: 120 },
   verdict: { minWidth: 100, flexDirection: 'row', justifyContent: 'flex-end' },
-  summary: { flexDirection: 'row', gap: 8 },
-  metric: { flex: 1, minWidth: 0, paddingVertical: 6, paddingHorizontal: 8, gap: 2, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
+  summary: { flexDirection: 'row', gap: 12 },
+  metric: { flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 12, gap: 6, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   metricOk: {},
   metricRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap' },
 });

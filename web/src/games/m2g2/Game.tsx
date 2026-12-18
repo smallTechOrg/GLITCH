@@ -6,7 +6,7 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { GameApi } from '../../contracts/game';
 import { SortBoard } from '../../dnd/SortBoard';
 import { FreeWriteRound } from '../../features/freewrite/FreeWriteRound';
-import { colors, fontSize, layout } from '../../theme/tokens';
+import { colors, fontSize, layout, roomy } from '../../theme/tokens';
 import { PixelButton } from '../../ui/PixelButton';
 import { PixelText } from '../../ui/PixelText';
 import { Terminal } from '../../ui/Terminal';
@@ -43,7 +43,7 @@ export function PromptForgeGame({ api }: { api: GameApi }): React.JSX.Element {
 
   if (stage.kind === 'built') {
     return (
-      <View testID={`m2g2-built-${stage.k + 1}`} style={styles.wrap}>
+      <View testID={`m2g2-built-${stage.k + 1}`} style={[styles.wrap, styles.built]}>
         <PixelText size={fontSize.h3} color={colors.ac} bold accessibilityRole="header">{PROMPT_BUILT}</PixelText>
         <Terminal label={YOUR_PROMPT} text={stage.prompt} testID="m2g2-your-prompt" />
         <Terminal label={NOVA_REPLIES} text={forge.out} variant="out" testID="m2g2-nova-replies" />
@@ -85,6 +85,7 @@ export function PromptForgeGame({ api }: { api: GameApi }): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexGrow: 1, gap: 6 },
-  head: { gap: 2 },
+  wrap: { flexGrow: 1, gap: roomy(10, 6) },
+  built: { justifyContent: 'center', alignSelf: 'center', width: '100%', maxWidth: 1000, gap: roomy(20, 12) },
+  head: { gap: roomy(6, 2) },
 });

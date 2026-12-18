@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { GameApi, Mistake } from '../contracts/game';
 import { announce } from '../a11y/announce';
-import { border, colors, fontSize, shadows } from '../theme/tokens';
+import { border, colors, fontSize, roomy, shadows } from '../theme/tokens';
 import { PixelText } from '../ui/PixelText';
 import { useFocusRing } from '../ui/focus';
 import { shuffledOrder } from '../engine/shuffle';
@@ -186,13 +186,13 @@ function Line({ index, num, line, mark, targetTag, safeTag, showSafeNote, disabl
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1 },
   // Lines grow to fill the paper on tall screens, up to a comfortable height.
-  paper: { flexGrow: 1, maxHeight: 620, backgroundColor: colors.paper, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ink, paddingVertical: 6, paddingHorizontal: 8, gap: 4, boxShadow: shadows.paper },
+  paper: { flexGrow: 1, maxHeight: 620, backgroundColor: colors.paper, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ink, paddingVertical: roomy(10, 6), paddingHorizontal: 12, gap: roomy(6, 4), boxShadow: shadows.paper },
   ptag: { marginBottom: 2 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2, paddingHorizontal: 10, minHeight: 34, flexGrow: 1, maxHeight: 76, backgroundColor: colors.paperLine, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.paperBorder },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 2, paddingHorizontal: 14, minHeight: 32, flexGrow: 1, maxHeight: 76, backgroundColor: colors.paperLine, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.paperBorder },
   hid: { backgroundColor: colors.redacted, borderColor: colors.redactedBorder },
   text: { flex: 1, minWidth: 0 },
   target: { backgroundColor: colors.sayBad, borderColor: colors.no },
   safe: { backgroundColor: colors.sayGood },
   tg: { borderRadius: border.radius, paddingVertical: 1, paddingHorizontal: 6 },
-  found: { marginTop: 10 },
+  found: { marginTop: roomy(12, 8) },
 });

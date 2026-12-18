@@ -123,7 +123,7 @@ export function FairnessLabGame({ api }: { api: GameApi }): React.JSX.Element {
 
   if (stage === 'decide') {
     return (
-      <View testID="m3g2-decide" style={styles.root}>
+      <View testID="m3g2-decide" style={[styles.root, styles.decide]}>
         <PixelText size={fontSize.h3} color={colors.ac} bold accessibilityRole="header">{DECISION_HEAD(c.concern)}</PixelText>
         <PixelText testID="m3g2-question" long size={fontSize.body}>{c.question}</PixelText>
         <View style={styles.options}>
@@ -136,6 +136,7 @@ export function FairnessLabGame({ api }: { api: GameApi }): React.JSX.Element {
               disabled={api.over || done || wrongPicks.includes(o.id)}
               onPress={() => onDecide(o)}
               fullWidth
+              style={styles.option}
             />
           ))}
         </View>
@@ -198,7 +199,9 @@ function GroupBar({ testID, label, pct, color, showBar }: { testID: string; labe
 
 const styles = StyleSheet.create({
   root: { flexGrow: 1, gap: space.sm },
-  options: { gap: space.md, marginTop: space.sm },
+  decide: { justifyContent: 'center', alignSelf: 'center', width: '100%', maxWidth: 1000, gap: space.lg },
+  options: { gap: space.lg, marginTop: space.sm },
+  option: { minHeight: 72 },
   columns: { gap: space.sm, marginTop: space.xs },
   columnsWide: { flexGrow: 1, flexDirection: 'row', gap: 16 },
   column: { flex: 1, minWidth: 0 },
@@ -206,7 +209,7 @@ const styles = StyleSheet.create({
   toggle: { flexGrow: 1, flexBasis: '47%' },
   togglesWide: { flexDirection: 'column', flexWrap: 'nowrap' },
   toggleWide: { flexGrow: 1, maxHeight: 64 },
-  results: { gap: space.lg, justifyContent: 'center', padding: space.md, backgroundColor: colors.bg2, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
+  results: { gap: space.lg, justifyContent: 'center', padding: space.lg, backgroundColor: colors.bg2, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   chart: { flexDirection: 'row', justifyContent: 'center', columnGap: space.lg },
   // Columns shrink (labels wrap) so the chart fits a 320 px screen.
   col: { flex: 1, alignItems: 'center', minWidth: 0 },

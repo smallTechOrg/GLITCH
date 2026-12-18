@@ -10,7 +10,7 @@ import { Scene } from '../art/Scene';
 import { Sprite } from '../art/Sprite';
 import { HEROES, POWER_ICON } from '../content/heroes';
 import { getModule, moduleNumber } from '../content/modules';
-import { advanceTarget, heroOf, isModuleOpen } from '../engine/progression';
+import { heroOf, isModuleOpen, nextAfter } from '../engine/progression';
 import { chooseHero } from '../state/actions';
 import { useGlitchStore } from '../state/store';
 import { border, colors, fontSize, layout, shadows } from '../theme/tokens';
@@ -33,7 +33,7 @@ export function HeroSelectScreen({ mod }: { mod: ModuleId }): React.JSX.Element 
 
   const enter = (): void => {
     chooseHero(mod, sel, new Date());
-    goFlow(advanceTarget(useGlitchStore.getState(), mod));
+    goFlow(nextAfter(useGlitchStore.getState(), `m${mod}h`));
   };
   const h = HEROES[sel];
 
@@ -96,15 +96,15 @@ function HeroCard({ id, selected, narrow, onPress }: { id: HeroId; selected: boo
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
   center: { textAlign: 'center' },
-  cards: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', alignSelf: 'stretch' },
-  card: { flexGrow: 1, flexBasis: '22%', minWidth: 130, maxWidth: 220, minHeight: layout.minTouch, alignItems: 'center', gap: 4, padding: 8, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, boxShadow: shadows.item },
+  cards: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'center', alignSelf: 'stretch' },
+  card: { flexGrow: 1, flexBasis: '22%', minWidth: 130, maxWidth: 220, minHeight: layout.minTouch, alignItems: 'center', gap: 8, padding: 14, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, boxShadow: shadows.item },
   sel: { backgroundColor: colors.ln },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 2, paddingHorizontal: 8, borderRadius: border.radius, backgroundColor: colors.deep },
-  intro: { flexDirection: 'row', gap: 14, padding: 10, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, maxWidth: 760, width: '100%', boxShadow: shadows.panel },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, paddingHorizontal: 10, borderRadius: border.radius, backgroundColor: colors.deep },
+  intro: { flexDirection: 'row', gap: 18, padding: 14, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, maxWidth: 928, width: '100%', boxShadow: shadows.panel },
   introArt: { width: 120, borderRadius: border.radius, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
-  introText: { flex: 1, minWidth: 0, gap: 4 },
+  introText: { flex: 1, minWidth: 0, gap: 12, justifyContent: 'center' },
   power: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 4, columnGap: 10 },
   flex: { flexShrink: 1, flexGrow: 1, flexBasis: 140 },
 });

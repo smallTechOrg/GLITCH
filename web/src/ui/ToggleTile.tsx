@@ -54,7 +54,7 @@ export function ToggleTile({ id, label, on, onToggle, icon, flash = false, disab
 const TILE_MIN = 40;
 
 const styles = StyleSheet.create({
-  tile: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 2, paddingHorizontal: 6, minHeight: TILE_MIN, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
+  tile: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4, paddingHorizontal: 12, minHeight: TILE_MIN, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   on: { borderColor: colors.ok },
   label: { flex: 1, minWidth: 0 },
   tag: { minWidth: 48, alignItems: 'center', borderWidth: border.thin, borderRadius: border.radius, paddingVertical: 2, paddingHorizontal: 6 },

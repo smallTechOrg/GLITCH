@@ -26,7 +26,7 @@ export function StatTile({ value, label, icon, testID }: StatTileProps): React.J
 }
 
 const styles = StyleSheet.create({
-  tile: { flexGrow: 1, flexBasis: 150, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, padding: 12, boxShadow: shadows.panel },
+  tile: { flexGrow: 1, flexBasis: 150, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, padding: 16, boxShadow: shadows.panel },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  label: { marginTop: 6 },
+  label: { marginTop: 8 },
 });

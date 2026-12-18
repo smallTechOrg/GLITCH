@@ -18,7 +18,7 @@ import { HEROES, POWER_ICON } from '../content/heroes';
 import { getModule, moduleNumber } from '../content/modules';
 import { GAMES } from '../games/registry';
 import { adaptFor } from '../engine/adapt';
-import { advanceTarget, heroOf, isLastOpenStep, isStepDone, isStepStartable } from '../engine/progression';
+import { heroOf, isFinalStep, isStepDone, isStepStartable, nextAfter } from '../engine/progression';
 import type { WinRewards } from '../engine/rewards';
 import {
   DEFAULT_MISS, WIN_LINE, applyMiss, applyPower, applyWin, canUsePower, commitPower, createSession, heartsLabel, isOver, powerLabel,
@@ -35,7 +35,7 @@ import { AskNovaWhy, type Explanation } from '../features/tutor/AskNovaWhy';
 import { ASK_WINDOW_MS } from '../features/tutor/copy';
 import { MistakeRecap } from '../features/recap/MistakeRecap';
 import { onGameWon, rememberMistake } from '../features/memory';
-import { border, colors, fontSize, layout, shadows } from '../theme/tokens';
+import { border, colors, fontSize, layout, roomy, shadows } from '../theme/tokens';
 import { HeartBreak } from '../ui/HeartBreak';
 import { Page } from '../ui/Page';
 import { PixelButton } from '../ui/PixelButton';
@@ -265,7 +265,9 @@ function GameFrame({ mod, gameId }: { mod: ModuleId; gameId: GameId }): React.JS
 
   const bubbleView = (
     <View style={styles.sayRow}>
-      <SpeechBubble text={bubble.text} mood={bubble.mood} version={bubble.v} style={styles.bubble} />
+      <View style={styles.bubbleClip}>
+        <SpeechBubble text={bubble.text} mood={bubble.mood} version={bubble.v} style={styles.bubble} />
+      </View>
       {latest && latest.mistake.explain !== false ? (
         <View style={styles.ask}>
           <AskNovaWhy key={`${run}-${latest.index}`} mistake={latest.mistake} chipVisible={chipVisible} onExplained={onExplained} />
@@ -389,7 +391,7 @@ function FailView({ onRetry, mistakes, explanations }: { onRetry(): void } & Rec
 function WinView({
   gameId, mod, win, onReplay, mistakes, explanations,
 }: { gameId: GameId; mod: ModuleId; win: WinState; onReplay(): void } & RecapData): React.JSX.Element {
-  const lastStep = useGlitchStore((s) => isLastOpenStep(s, gameId));
+  const lastStep = isFinalStep(gameId);
   const { stars, gameXp, flawlessXp } = win.rewards;
   return (
     <View testID="win-screen" style={styles.res}>
@@ -420,7 +422,7 @@ function WinView({
           testID="win-continue"
           variant="primary"
           label={lastStep ? GAME.finishModule : GAME.continue}
-          onPress={() => goFlow(advanceTarget(useGlitchStore.getState(), mod))}
+          onPress={() => goFlow(nextAfter(useGlitchStore.getState(), gameId))}
         />
         <PixelButton testID="win-replay" label={GAME.replay} onPress={onReplay} />
       </View>
@@ -429,33 +431,35 @@ function WinView({
 }
 
 const styles = StyleSheet.create({
-  page: { paddingTop: 6, paddingBottom: 6, paddingHorizontal: 10, gap: 6 },
+  page: { paddingTop: roomy(12, 6), paddingBottom: roomy(12, 6), gap: roomy(10, 6) },
   fill: { flex: 1, minHeight: 0 },
-  hud: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2, paddingHorizontal: 10, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
+  hud: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: roomy(6, 2), paddingHorizontal: 14, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   titles: { flex: 1, minWidth: 0 },
-  hudButton: { paddingVertical: 4, paddingHorizontal: 8, minHeight: 40, minWidth: 40 },
-  hearts: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  hudButton: { paddingVertical: 4, paddingHorizontal: 12, minHeight: 40, minWidth: 40 },
+  hearts: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   shield: { marginLeft: 4 },
-  goalStrip: { justifyContent: 'center', paddingVertical: 2, paddingHorizontal: 12, backgroundColor: colors.bg2, borderWidth: border.thin, borderColor: colors.ln, borderRadius: border.radius, boxShadow: `inset 4px 0px 0px ${colors.ac}, inset 0px 2px 0px ${colors.lit}` },
+  goalStrip: { justifyContent: 'center', paddingVertical: roomy(6, 2), paddingHorizontal: 16, backgroundColor: colors.bg2, borderWidth: border.thin, borderColor: colors.ln, borderRadius: border.radius, boxShadow: `inset 4px 0px 0px ${colors.ac}, inset 0px 2px 0px ${colors.lit}` },
   goalBeside: { flex: 1, minWidth: 0 },
-  infoRow: { flexDirection: 'row', gap: 6 },
-  // Clipped so the bubble's pop animation never pokes past the frame's edge.
-  nova: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 2, paddingHorizontal: 8, backgroundColor: colors.bg2, borderWidth: border.thin, borderColor: colors.ln, borderRadius: border.radius, boxShadow: shadows.panel, overflow: 'hidden' },
+  // Above the game body, so NOVA's open explanation bubble can hang over the activity.
+  infoRow: { flexDirection: 'row', gap: 10, zIndex: 30 },
+  nova: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: roomy(4, 2), paddingHorizontal: 12, backgroundColor: colors.bg2, borderWidth: border.thin, borderColor: colors.ln, borderRadius: border.radius, boxShadow: shadows.panel, zIndex: 30 },
   novaBeside: { flex: 1.3, minWidth: 0 },
   main: { flex: 1, minHeight: 0, gap: 4 },
-  sayRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  // Capped and shrinkable: an open NOVA explanation wraps inside half the row instead of
-  // taking all of it and squeezing the speech bubble to a single column of letters.
-  ask: { alignSelf: 'center', flexShrink: 1, minWidth: 0, maxWidth: '55%' },
-  bubble: { flex: 1, minWidth: 0, minHeight: 34, paddingVertical: 2 },
+  sayRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // Clipped so the bubble's pop animation never pokes past the frame's edge (the left
+  // padding keeps the bubble's tail inside the clip).
+  bubbleClip: { flex: 1, minWidth: 0, alignSelf: 'stretch', justifyContent: 'center', overflow: 'hidden', paddingLeft: 8 },
+  // The chip / folded NOVA bubble: compact, never squeezes the speech bubble.
+  ask: { alignSelf: 'center', flexShrink: 0 },
+  bubble: { minWidth: 0, minHeight: 34, paddingVertical: roomy(4, 2) },
   body: { flex: 1, minHeight: 0, minWidth: 0 },
   bodyContent: { flexGrow: 1 },
-  play: { flexGrow: 1, gap: 6 },
-  res: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
+  play: { flexGrow: 1, gap: roomy(10, 6) },
+  res: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: roomy(14, 8), paddingVertical: roomy(14, 8), paddingHorizontal: 16, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   center: { textAlign: 'center' },
   winTop: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   stars: { flexDirection: 'row', gap: 6 },
-  reveal: { alignSelf: 'center', width: '100%', maxWidth: 860, backgroundColor: colors.deep, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ac, padding: 8, gap: 4, boxShadow: shadows.well },
+  reveal: { alignSelf: 'center', width: '100%', maxWidth: 860, backgroundColor: colors.deep, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ac, paddingVertical: roomy(10, 8), paddingHorizontal: 14, gap: roomy(6, 4), boxShadow: shadows.well },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' },
 });

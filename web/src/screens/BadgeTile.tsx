@@ -27,7 +27,7 @@ export function BadgeTile({ badge, unlocked }: { badge: BadgeDef; unlocked: bool
 }
 
 const styles = StyleSheet.create({
-  bd: { flexGrow: 1, flexBasis: 130, alignItems: 'center', gap: 6, padding: 10, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
+  bd: { flexGrow: 1, flexBasis: 130, alignItems: 'center', gap: 10, padding: 16, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   on: { borderColor: colors.ac },
   dim: { opacity: 0.4 },
   center: { textAlign: 'center' },

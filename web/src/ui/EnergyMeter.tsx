@@ -26,9 +26,11 @@ export interface EnergyMeterProps {
   now?: Date;
   testID?: string;
   segments?: number;
+  /** Leave out the recharge line when a banner next to the meter already says it. */
+  hideRecharge?: boolean;
 }
 
-export function EnergyMeter({ state, now = new Date(), testID = 'fw-energy', segments = 10 }: EnergyMeterProps): React.JSX.Element {
+export function EnergyMeter({ state, now = new Date(), testID = 'fw-energy', segments = 10, hideRecharge = false }: EnergyMeterProps): React.JSX.Element {
   const lit = state.kind === 'ok' ? Math.max(0, Math.min(segments, Math.round((state.remaining / Math.max(1, state.limit)) * segments))) : 0;
   const low = state.kind === 'ok' && state.remaining <= 2;
   const fill = low ? colors.no : colors.ok;
@@ -43,7 +45,7 @@ export function EnergyMeter({ state, now = new Date(), testID = 'fw-energy', seg
         <View style={styles.nub} />
       </View>
       <PixelText size={fontSize.small} color={low ? colors.no : colors.tx}>{readout}</PixelText>
-      {state.kind === 'ok' && state.remaining <= 0 ? (
+      {state.kind === 'ok' && state.remaining <= 0 && !hideRecharge ? (
         <PixelText size={fontSize.tiny} color={colors.mu}>{`RECHARGES IN ${hoursUntil(state.resetsAt, now)}H`}</PixelText>
       ) : null}
     </View>

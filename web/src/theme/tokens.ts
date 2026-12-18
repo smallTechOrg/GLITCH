@@ -59,7 +59,8 @@ export type ColorToken = keyof typeof colors;
 /** Confetti colours (v3 modDoneScreen). */
 export const confettiColors = ['#ffd23b', '#ff6bb5', '#4cc9ff', '#3ee98a', '#b794ff'] as const;
 
-export const space = { xs: 4, sm: 6, md: 10, lg: 14, xl: 20, xxl: 30 } as const;
+/** The one spacing scale: xs inside a label, sm between related lines, md between items, lg inside panels, xl between sections. */
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
 export const border = { width: 3, thin: 2, /** Small stepped corner: app/+html.tsx sets `corner-shape: notch`, so it is cut, not curved. */ radius: 4 } as const;
 
@@ -111,6 +112,17 @@ export const fontSize = {
 /** 1.5× the size, rounded to whole physical pixels so lines also sit on the pixel grid. */
 export const lineHeightFor = (size: number): number => Math.round(size * 1.5 * DPR) / DPR;
 
+/**
+ * Spacing that adapts to how much text fits on the screen, read once at start-up. A 1280×720 laptop
+ * shows about 45 lines of 16 px text; 1536×730 at 125 % scaling shows 57. Below 52 lines the frame
+ * uses the tight value, so every activity still fits without scrolling.
+ */
+const LINES_ON_SCREEN: number = (() => {
+  const h = (globalThis as { innerHeight?: unknown }).innerHeight;
+  return typeof h === 'number' && h > 0 ? h / fontSize.body : Infinity;
+})();
+export const roomy = (comfortable: number, tight: number): number => (LINES_ON_SCREEN >= 52 ? comfortable : tight);
+
 export const layout = {
   maxWidth: 1260,
   /** From this width the game frame puts the characters beside the activity. */
@@ -118,5 +130,5 @@ export const layout = {
   mobileBreakpoint: 640,
   minTouch: 44,
   zoneMinHeight: 64,
-  pagePadding: 14,
+  pagePadding: 16,
 } as const;

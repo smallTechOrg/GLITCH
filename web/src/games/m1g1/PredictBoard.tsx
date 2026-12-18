@@ -8,7 +8,7 @@ import { Icon } from '../../art/Icon';
 import { announce } from '../../a11y/announce';
 import { FLASH_HOLD_MS } from '../../a11y/stepped';
 import { hitTest, useDragItem, useDropZones, type ZoneRect } from '../../dnd/useDrag';
-import { border, colors, fontSize, layout, shadows } from '../../theme/tokens';
+import { border, colors, fontSize, layout, roomy, shadows } from '../../theme/tokens';
 import { PixelButton } from '../../ui/PixelButton';
 import { PixelText } from '../../ui/PixelText';
 import { zoneColors } from '../../ui/zoneColors';
@@ -309,27 +309,27 @@ function Row({ row, call, selected, verified, flashing, narrow, disabled, drag, 
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexGrow: 1, gap: 8 },
-  board: { flexGrow: 1, flexDirection: 'row', gap: 12 },
-  bins: { width: 300, gap: 8 },
+  wrap: { flexGrow: 1, gap: roomy(10, 6) },
+  board: { flexGrow: 1, flexDirection: 'row', gap: 16 },
+  bins: { width: 320, gap: 12 },
   binsNarrow: { width: 84 },
   binWrap: { flex: 1 },
-  bin: { flex: 1, minHeight: layout.zoneMinHeight, gap: 6, padding: 6, borderWidth: border.width, borderRadius: border.radius, backgroundColor: colors.zoneBg, boxShadow: shadows.well },
+  bin: { flex: 1, minHeight: layout.zoneMinHeight, gap: roomy(10, 6), padding: roomy(12, 8), borderWidth: border.width, borderRadius: border.radius, backgroundColor: colors.zoneBg, boxShadow: shadows.well },
   binHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8 },
   binList: { gap: 4 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 2, paddingHorizontal: 6, backgroundColor: colors.cd },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: roomy(4, 2), paddingHorizontal: 8, borderRadius: border.radius, backgroundColor: colors.cd },
   chipWrong: { backgroundColor: colors.ln },
   binFlash: { backgroundColor: colors.zoneOver, borderColor: colors.ac },
   center: { textAlign: 'center' },
-  list: { flex: 1, minWidth: 0, gap: 4, zIndex: 10 },
-  listHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 },
+  list: { flex: 1, minWidth: 0, gap: roomy(8, 4), zIndex: 10 },
+  listHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14 },
   flex: { flex: 1, minWidth: 0 },
   verifyHead: { width: 230, textAlign: 'center' },
   verifyNarrow: { width: 84 },
   // Rows share the spare height, so the list lines up with the bins beside it.
-  rowWrap: { zIndex: 1, flexGrow: 1, maxHeight: 64 },
+  rowWrap: { zIndex: 1, flexGrow: 1, maxHeight: 88 },
   dragging: { zIndex: 200, elevation: 20, opacity: 0.95 },
-  row: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 42, paddingVertical: 2, paddingHorizontal: 8, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.item },
+  row: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 42, paddingVertical: 2, paddingHorizontal: 14, backgroundColor: colors.cd, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.item },
   grab: { cursor: 'grab' },
   selected: { borderColor: colors.ac, boxShadow: shadows.selected },
   flash: { borderColor: colors.ac, backgroundColor: colors.ln },

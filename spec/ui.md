@@ -19,6 +19,11 @@ from line 160). Upgrade = crisper, richer, smoother, mobile-first and accessible
   Panels, buttons and wells use the bevel `shadows` tokens and notched pixel corners
   (`border.radius` + `corner-shape: notch`; a small curve where unsupported). Game rows grow to fill
   the board up to a cap. OFF toggles are neutral; red is only for mistakes and unmet goals.
+- **Spacing (2026-12-17).** One scale, `space` in theme/tokens.ts: 4 inside a label, 8 between related
+  lines, 12 between items, 16 inside panels, 24 between sections. Gaps that use up height go through
+  `roomy(comfortable, tight)`, which picks the tight value on screens that show under 52 lines of text
+  (1280×720, 1366×768), so activities never scroll. Content fills its panel or is centred in it: a
+  one-at-a-time card fills its tray, and short screens (results, decisions, Settings) are centred.
 - **Drag and drop:** choices on the left, drop zones on the right (SortBoard `side`, m1g1 emails/bins).
   The choice tray is a solid panel; drop zones are sunken wells tinted in the zone's
   colour (`ui/zoneColors.ts`), brighter on hover and when filled.
@@ -86,14 +91,19 @@ render), and the app has no stubs left.
 **Tutor NOVA (Phase 3, REAL)**
 - *Ask chip* — `ask-nova-why`: a secondary PixelButton "ASK NOVA WHY" under the speech
   bubble, outside its live region, with hint "May use 1 AI energy". Visibility rules are in
-  `capabilities/ask-nova-why.md`. Tapping it replaces the chip with the *panel*
-  `nova-why-panel` (deep card, NOVA head icon, ≤ 320 px tall, no scroll trap):
+  `capabilities/ask-nova-why.md`. Tapping it replaces the chip with a small NOVA pill
+  `nova-why-bubble` (NOVA head + "WHY?", "…" while thinking, a red dot when an unread answer
+  is folded) and opens the *panel* `nova-why-panel` below it: a white NOVA speech bubble with a
+  tail pointing at the pill, floating over the activity (never clipped by the hero row), at most
+  60 % of the screen tall; its body `nova-why-scroll` scrolls inside the bubble if the answer is
+  longer. `nova-why-minimize` "HIDE" folds it into the pill (tap the pill to reopen, no new
+  request); the panel shows:
   - loading: `nova-why-thinking` (role progressbar, label "NOVA is thinking").
   - answer: `nova-why-text`, then `nova-why-tip` (prefixed "TIP: ") and `nova-why-cost`
     ("FREE · NOVA ALREADY KNEW THIS" when `cached`, else "−1 AI ENERGY"), plus
     `nova-why-demo-tag` "DEMO" when `provider` is `fake`.
   - failure: `nova-why-offline` (the offline or no-energy line plus the canned message).
-  - `nova-why-close` "CLOSE" (returns focus to the game body).
+  - `nova-why-close` "CLOSE" removes pill and bubble (returns focus to the game body).
   The panel content is announced politely once.
 - *Recap* — `recap` on the win screen (below the tags, above the buttons) and on the fail
   screen (above the buttons). Heading "MISTAKE RECAP". Rows `recap-row-<i>` (0-based)
@@ -200,7 +210,8 @@ FILE"; only on a served variation),
 `case-file-offline` (text "NOVA'S OFFLINE — HERE'S A CLASSIC CASE FILE").
 Tutor (Phase 3; replaces `ask-nova-why-stub` / `win-soon-strip`): `ask-nova-why`,
 `nova-why-panel`, `nova-why-thinking`, `nova-why-text`, `nova-why-tip`, `nova-why-cost`,
-`nova-why-demo-tag`, `nova-why-offline`, `nova-why-close`; recap `recap`, `recap-row-<i>`,
+`nova-why-demo-tag`, `nova-why-offline`, `nova-why-close`, `nova-why-bubble`, `nova-why-minimize`,
+`nova-why-scroll`; free write `fw-reply-scroll` (a long reply scrolls inside NOVA's box), `fw-history-list`; recap `recap`, `recap-row-<i>`,
 `recap-item-<i>`, `recap-said-<i>`, `recap-was-<i>`, `recap-why-<i>`, `recap-shielded-<i>`,
 `recap-count-<i>`, `recap-more`, `recap-clean`; Home `home-review`,
 `review-concept-<slug>`, `review-replay-<slug>`.

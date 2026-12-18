@@ -1,9 +1,9 @@
 import type { StepId } from '@/contracts/ids';
 import { STEP_IDS } from '@/contracts/ids';
-import { COURSE_MODULES, COURSE_ORDER, moduleNumber, nextModule, previousModule } from '@/content/modules';
+import { COURSE_MODULES, COURSE_ORDER, moduleNumber, nextModule, previousModule, stepsOf } from '@/content/modules';
 import {
-  advanceTarget, currentModule, heroOf, isLastOpenStep, isModuleDone, isModuleOpen, isStepStartable,
-  modulesDone, nextStepOf, questBox, stepsDoneIn,
+  advanceTarget, currentModule, heroOf, isFinalStep, isLastOpenStep, isModuleDone, isModuleOpen, isStepStartable,
+  modulesDone, nextAfter, nextStepOf, questBox, stepsDoneIn,
 } from '@/engine/progression';
 
 const done = (...ids: StepId[]): { steps: Partial<Record<StepId, true>> } => ({ steps: Object.fromEntries(ids.map((i) => [i, true])) });
@@ -71,6 +71,23 @@ describe('progression', () => {
     expect(advanceTarget(done('m2h', 'm2s'), 2)).toEqual({ kind: 'step', step: 'm2g2' });
     expect(isLastOpenStep(done(...all(1)), 'm1g2')).toBe(true);
     expect(isLastOpenStep(done('m1h', 'm1s', 'm1g1'), 'm1g2')).toBe(false);
+  });
+
+  it('replaying a finished module walks every step in order, then Module Complete', () => {
+    for (const mod of [1, 2, 3, 4] as const) {
+      const s = done(...STEP_IDS); // the whole course is done
+      const ids = stepsOf(mod).map((st) => st.id);
+      for (let i = 0; i < ids.length - 1; i++) expect(nextAfter(s, ids[i]!)).toEqual({ kind: 'step', step: ids[i + 1] });
+      expect(nextAfter(s, ids[ids.length - 1]!)).toEqual({ kind: 'complete', mod });
+      expect(ids.map(isFinalStep)).toEqual(ids.map((_, i) => i === ids.length - 1));
+    }
+  });
+
+  it('in a module still in progress the next step is the same as advance (pick up where you left off)', () => {
+    expect(nextAfter(done('m1h'), 'm1h')).toEqual(advanceTarget(done('m1h'), 1));
+    expect(nextAfter(done('m1h', 'm1s'), 'm1s')).toEqual(advanceTarget(done('m1h', 'm1s'), 1));
+    expect(nextAfter(done('m1h', 'm1s'), 'm1h')).toEqual({ kind: 'step', step: 'm1g1' });
+    expect(nextAfter(done(...all(1)), 'm1g2')).toEqual({ kind: 'complete', mod: 1 });
   });
 
   it('quest box: START HERE → CONTINUE → COURSE COMPLETE (Replay opens the first module story)', () => {

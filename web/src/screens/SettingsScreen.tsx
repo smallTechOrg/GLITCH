@@ -7,7 +7,7 @@ import { HELP_LEVELS, NICKNAME_MAX } from '../contracts/state';
 import { resetProgress } from '../state/actions';
 import { useGlitchStore } from '../state/store';
 import { pixelText } from '../theme/fonts';
-import { border, colors, fontSize, layout, shadows } from '../theme/tokens';
+import { border, colors, fontSize, layout, roomy, shadows } from '../theme/tokens';
 import { Card } from '../ui/Card';
 import { Page } from '../ui/Page';
 import { PixelButton } from '../ui/PixelButton';
@@ -44,9 +44,10 @@ export function SettingsScreen(): React.JSX.Element {
   };
 
   return (
-    <Page testID="settings-screen">
+    <Page testID="settings-screen" style={styles.page}>
       <PixelText size={fontSize.h2} color={colors.ac} bold accessibilityRole="header" style={styles.title}>{SETTINGS.title}</PixelText>
 
+      <View style={styles.grid}>
       <Card style={styles.card}>
         <PixelText size={fontSize.small} color={colors.ac} nativeID="settings-nick-label">{SETTINGS.nickname}</PixelText>
         <PixelText long size={fontSize.tiny} color={colors.mu}>{SETTINGS.nicknameHelp}</PixelText>
@@ -90,8 +91,8 @@ export function SettingsScreen(): React.JSX.Element {
           style={[styles.toggle, readable ? styles.toggleOn : null, toggleFocus.ring]}
         >
           <PixelText size={fontSize.small} style={styles.flex}>{SETTINGS.readable}</PixelText>
-          <View style={[styles.tag, { backgroundColor: readable ? colors.okDark : colors.no }]}>
-            <PixelText size={fontSize.tiny} color={readable ? colors.white : colors.ink}>{readable ? SETTINGS.on : SETTINGS.off}</PixelText>
+          <View style={[styles.tag, readable ? styles.tagOn : null]}>
+            <PixelText size={fontSize.tiny} color={readable ? colors.white : colors.mu}>{readable ? SETTINGS.on : SETTINGS.off}</PixelText>
           </View>
         </Pressable>
         <PixelText long size={fontSize.tiny} color={colors.mu}>{SETTINGS.readableHelp}</PixelText>
@@ -134,20 +135,26 @@ export function SettingsScreen(): React.JSX.Element {
           <PixelText testID="settings-reset-done" size={fontSize.tiny} color={colors.ok} accessibilityLiveRegion="polite">{SETTINGS.resetDone}</PixelText>
         ) : null}
       </Card>
+      </View>
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { marginBottom: 4 },
-  card: { marginVertical: 3, gap: 3, padding: 8 },
-  nickRow: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  input: { flex: 1, minWidth: 0, color: colors.tx, backgroundColor: colors.deep, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, paddingVertical: 4, paddingHorizontal: 8, minHeight: layout.minTouch, boxShadow: shadows.well },
+  page: { flexGrow: 1, justifyContent: 'center', gap: roomy(16, 10) },
+  title: {},
+  // Two cards a row on desktop; the last one takes the full width.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: roomy(16, 12) },
+  card: { flexGrow: 1, flexBasis: '45%', minWidth: 300, gap: roomy(12, 8), padding: roomy(20, 16) },
+  nickRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  input: { flex: 1, minWidth: 0, color: colors.tx, backgroundColor: colors.deep, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, paddingVertical: 4, paddingHorizontal: 12, minHeight: layout.minTouch, boxShadow: shadows.well },
   inputFocus: { borderColor: colors.ac },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   helpOn: { backgroundColor: colors.ln },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2, paddingHorizontal: 8, minHeight: layout.minTouch, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2, paddingHorizontal: 12, minHeight: layout.minTouch, backgroundColor: colors.cd, borderWidth: border.width, borderRadius: border.radius, borderColor: colors.ln, boxShadow: shadows.panel },
   toggleOn: { borderColor: colors.ok },
   flex: { flex: 1 },
-  tag: { paddingVertical: 2, paddingHorizontal: 6 },
+  // Neutral when off, like the in-game toggles: red is for mistakes.
+  tag: { minWidth: 48, alignItems: 'center', paddingVertical: 2, paddingHorizontal: 6, borderWidth: border.thin, borderRadius: border.radius, borderColor: colors.ln, backgroundColor: colors.deep },
+  tagOn: { backgroundColor: colors.okDark, borderColor: colors.ok },
 });
