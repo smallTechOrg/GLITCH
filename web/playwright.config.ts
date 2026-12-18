@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { API_LOG, ARTEFACT_DIR, BLOB_CACHE_DIR, DEFAULT_E2E_API_PORT, E2E_API_PORT, E2E_HOST, E2E_WEB_PORT, EXPECTED_PROVIDER, REUSE_SERVERS, WEB_DIST_ENV, WEB_ORIGIN, WEB_URL, API_URL } from './e2e/helpers/config';
 
 /**
- * E2E against the static export (web/dist) served under /GLITCH/ exactly like GitHub Pages,
+ * E2E against the static export (web/dist) served at the root exactly like GitHub Pages,
  * plus the real backend. Ports/dirs come from e2e/helpers/config.ts (GLITCH_E2E_API_PORT,
  * default 8787; GLITCH_WEB_PORT, default 8090; GLITCH_WEB_DIST, default `dist`). Requires a
  * prior export whose baked API URL matches the E2E API port, e.g.

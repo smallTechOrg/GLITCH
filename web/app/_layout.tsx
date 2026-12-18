@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Slot, usePathname, useSegments } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { FONT_ASSETS } from '@/theme/fonts';
-import { showsTopBar } from '@/contracts/routes';
+import { isWelcome, showsTopBar } from '@/contracts/routes';
 import { hydrateStore, useGlitchStore } from '@/state/store';
 import { LoadingScreen } from '@/ui/LoadingScreen';
 import { ScreenWipe } from '@/ui/ScreenWipe';
@@ -15,6 +15,7 @@ import { AppEffects } from '@/screens/AppEffects';
 export default function RootLayout(): React.JSX.Element {
   const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
   const hydrated = useGlitchStore((s) => s.hydrated);
+  const onboarded = useGlitchStore((s) => s.profile.onboarded);
   const segments = useSegments() as string[];
   const pathname = usePathname();
 
@@ -27,9 +28,10 @@ export default function RootLayout(): React.JSX.Element {
     <View style={styles.root}>
       {ready ? (
         <>
-          {showsTopBar(segments) ? <TopBar /> : null}
+          {showsTopBar(segments, onboarded) ? <TopBar /> : null}
           <AppEffects />
-          <ScreenWipe routeKey={pathname}>
+          {/* Welcome and Home share `/`, so key the wipe on the screen, not just the path. */}
+          <ScreenWipe routeKey={isWelcome(segments, onboarded) ? 'welcome' : pathname}>
             <Slot />
           </ScreenWipe>
         </>

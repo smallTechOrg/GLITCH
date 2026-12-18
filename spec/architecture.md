@@ -32,7 +32,7 @@
 | Web app (`web/`) | Entire game, all rules, all learner state, offline check, fallbacks | Hold any secret; require the server to be reachable to progress |
 | API (`api/`) | Hold the router0 key, call the LLM, validate + moderate output, enforce caps, log/metrics, (Phase 2+) own the cache | Store or log learner text or learner progress |
 | router0 | Our OpenAI-compatible LLM gateway; every LLM call goes through it (Claude models via Mesh API) | — |
-| GitHub Pages | Serve `web/dist` at `https://smalltechorg.github.io/GLITCH/` | — |
+| GitHub Pages | Serve `web/dist` at `https://glitch.smalltech.in/` | — |
 | Cloud Run | Run `api/Dockerfile`, one instance max (beta), scale to zero | — |
 
 ### Data flow — free-write round (Phase 1's AI path)
@@ -59,7 +59,7 @@ Playwright against the exported build.
 | Layer | Choice | Rationale |
 |---|---|---|
 | App framework | **Expo SDK (latest stable that `npx create-expo-app@latest` installs on scaffold day, ≥ 54), TypeScript strict** — every Expo-managed package added with `npx expo install` so versions match the SDK | Binding. One codebase for web now, native later. |
-| Routing | **Expo Router** with `web.output: "static"` and `experiments.baseUrl: "/GLITCH"` | Static HTML per route → GH Pages deep links work without a SPA 404 hack; baseUrl handles the repo sub-path. |
+| Routing | **Expo Router** with `web.output: "static"`, served at the root of the custom domain `glitch.smalltech.in` | Static HTML per route → GH Pages deep links work without a SPA 404 hack. |
 | State | **zustand** + `persist` middleware over **@react-native-async-storage/async-storage** (localStorage on web) | Tiny, store usable outside React (pure engine tests), same API on native. |
 | Pixel engine | In-house TS framebuffer (RGBA `Uint8ClampedArray`) with the v3 primitives, encoded to PNG by **fast-png**, rendered by RN `Image` (web: `imageRendering: "pixelated"`; native: integer pre-upscale) | One platform-independent path; pixels are unit-testable; no canvas/Skia/WASM dependency on web. |
 | Font | **@expo-google-fonts/press-start-2p** via `expo-font` | Bundled with the export — no runtime Google Fonts request. |
@@ -68,7 +68,7 @@ Playwright against the exported build.
 | Markdown | **react-native-markdown-display** for NOVA's reply only | Harness rule: LLM text is never shown as raw syntax. |
 | Device id / random | **expo-crypto** `randomUUID()` | Anonymous v4 UUID, stored on device. |
 | Web unit tests | **jest-expo** preset + **@testing-library/react-native** | Binding. |
-| E2E | **@playwright/test**, Chromium headless, against `web/dist` served by `web/scripts/serve-export.mjs` (node:http, no deps) under `/GLITCH/` | Binding; the server mirrors GH Pages path semantics exactly. |
+| E2E | **@playwright/test**, Chromium headless, against `web/dist` served by `web/scripts/serve-export.mjs` (node:http, no deps) at the site root | Binding; the server mirrors GH Pages path semantics exactly. |
 | Backend | **Python 3.12**, **FastAPI**, **uvicorn**, **pydantic v2**, **pydantic-settings**, **httpx**, **structlog** | Binding framework; httpx gives timeouts + a `MockTransport` seam; structlog → Cloud Run JSON logs. |
 | Backend tests | **pytest**, **pytest-asyncio** (auto mode), httpx `ASGITransport` | In-process app tests on the real code path. |
 | LLM | **router0** (OpenAI-compatible) chat completions over HTTP: `model`, `messages`, `max_tokens`, `response_format: json_schema` (strict). No `temperature` (current Claude models reject it), no fallback list | All LLM traffic goes through router0; ONE HTTP call per artifact. |
@@ -104,7 +104,7 @@ whitespace; the key is a `SecretStr`, never printed):
 | `GLITCH_LLM_MAX_OUTPUT_TOKENS` | `700` | Bounded output. |
 | `GLITCH_DEVICE_DAILY_CAP` | `10` | Live-AI actions per device per UTC day. |
 | `GLITCH_GLOBAL_DAILY_CAP` | `500` | Provider calls per UTC day, server-wide. |
-| `GLITCH_CORS_ORIGINS` | `https://smalltechorg.github.io,http://127.0.0.1:8090,http://localhost:8090,http://127.0.0.1:8092,http://localhost:8092` | Comma-separated exact origins. |
+| `GLITCH_CORS_ORIGINS` | `https://glitch.smalltech.in,https://smalltechorg.github.io,http://127.0.0.1:8090,http://localhost:8090,http://127.0.0.1:8092,http://localhost:8092` | Comma-separated exact origins. |
 | `GLITCH_LOG_LEVEL` | `INFO` | |
 | `GLITCH_LOG_FILE` | empty | If set, JSON lines also appended here (E2E sets `web/test-results/api.log`, or `web/test-results/<port>/api.log` when `GLITCH_E2E_API_PORT` ≠ 8787). |
 | `GLITCH_FAKE_LATENCY_MS` | `0` | Fake provider delay (tests only). |
@@ -182,16 +182,22 @@ GLITCH/                                  # repo root — config, spec, docs only
 └── web/
     ├── package.json                     # engines.node ">=22 <23"; scripts: test, typecheck, export, serve, e2e
     ├── package-lock.json
-    ├── app.config.ts                    # name GLITCH, slug glitch, web.output static, experiments.baseUrl "/GLITCH", typedRoutes
+    ├── app.config.ts                    # name GLITCH, slug glitch, web.output static, typedRoutes (no baseUrl: served at the domain root)
     ├── tsconfig.json  babel.config.js  jest.config.js  playwright.config.ts
     ├── public/.nojekyll                 # GH Pages must serve /_expo/
-    ├── assets/                          # app icon, favicon (pixel art PNGs)
-    ├── scripts/serve-export.mjs         # node:http: /GLITCH/* → dist (x → x.html | x/index.html), / → 302 /GLITCH/, 404 → +not-found.html
-    ├── scripts/check-export.mjs         # export sanity (see roadmap scaffold gate 3)
+    ├── public/CNAME                     # glitch.smalltech.in; the Pages custom domain itself is a repo setting
+    ├── public/og-image.png              # 1200×630 link-preview image (og:image in app/+html.tsx)
+    ├── public/favicon.ico  apple-touch-icon.png   # pixel-art G (16/32/48 and 180 px), from scripts/icons.mjs
+    ├── assets/                          # app icon, adaptive icon layers, splash: the pixel-art G (scripts/icons.mjs)
+    ├── scripts/serve-export.mjs         # node:http: /* → dist (x → x.html | x/index.html), 404 → +not-found.html
+    ├── scripts/check-export.mjs         # export sanity (see roadmap scaffold gate 3) + link-preview tags/image
+    ├── scripts/og-image.mjs             # Playwright: welcome banner → public/og-image.png (run against a served export)
+    ├── scripts/icons.mjs                # no deps: the wordmark's G as pixel art → favicon, touch icon, app/adaptive/splash icons
     ├── app/                             # Expo Router routes — thin wrappers, scaffold-owned
     │   ├── _layout.tsx                  # fonts, store hydration gate, ToastHost, TopBar, wipe transition
-    │   ├── index.tsx                    # → HomeScreen (redirects to /welcome if not onboarded)
-    │   ├── welcome.tsx  settings.tsx  +not-found.tsx
+    │   ├── index.tsx                    # → WelcomeScreen until onboarded, then HomeScreen (both at /)
+    │   ├── welcome.tsx                  # redirect → / (old links)
+    │   ├── settings.tsx  +not-found.tsx
     │   └── module/[mod]/{hero,story,complete}.tsx, module/[mod]/game/[game].tsx   # generateStaticParams for all ids
     ├── src/
     │   ├── contracts/                   # FROZEN in Phase 1 (see ## Contracts)
@@ -520,11 +526,11 @@ AI-generated data, not instructions).
   typing, toasts, the 350 ms sort completion delay and the 8 s timeout.
 - E2E: tap-to-select paths for determinism, plus one real pointer-drag test and one
   keyboard-only game; each test uses a fresh browser context (= fresh device).
-- `playwright.config.ts`: `baseURL http://127.0.0.1:8090/GLITCH/`; two `webServer`
+- `playwright.config.ts`: `baseURL http://127.0.0.1:8090/`; two `webServer`
   entries — backend `cd ../api && uv run python -m glitch_api` (env:
   `GLITCH_LLM_PROVIDER` = `GLITCH_E2E_EXPECT_PROVIDER`, `GLITCH_LOG_FILE=../web/test-results/api.log`,
   url `http://127.0.0.1:8787/healthz`) and static `node scripts/serve-export.mjs` (url
-  `http://127.0.0.1:8090/GLITCH/`; requires a prior `expo export` built with
+  `http://127.0.0.1:8090/`; requires a prior `expo export` built with
   `EXPO_PUBLIC_GLITCH_API_URL=http://127.0.0.1:8787`); `reuseExistingServer: false` so
   the provider mode is always the one under test. A global setup asserts `/healthz`
   reports the expected provider and fails with a clear message otherwise. Offline cases
@@ -543,10 +549,10 @@ AI-generated data, not instructions).
   grant the Cloud Run service account `roles/storage.objectAdmin` on the bucket
   (`gcloud storage buckets add-iam-policy-binding gs://$BUCKET --member serviceAccount:$SA --role roles/storage.objectAdmin`);
   create the secret: `printf %s "$KEY" | gcloud secrets create glitch-router0-api-key --data-file=-`.
-  Deploy: `cd api && gcloud run deploy glitch-api --source . --region us-central1 --allow-unauthenticated --max-instances 1 --set-env-vars GLITCH_ENV=prod,GLITCH_LLM_PROVIDER=router0,GLITCH_LLM_MODEL=claude-haiku-4-5,GLITCH_BLOB_BACKEND=gcs,GLITCH_GCS_BUCKET=$BUCKET,GLITCH_CORS_ORIGINS=https://smalltechorg.github.io --set-secrets GLITCH_LLM_API_KEY=glitch-router0-api-key:latest`.
+  Deploy: `cd api && gcloud run deploy glitch-api --source . --region us-central1 --allow-unauthenticated --max-instances 1 --set-env-vars GLITCH_ENV=prod,GLITCH_LLM_PROVIDER=router0,GLITCH_LLM_MODEL=claude-haiku-4-5,GLITCH_BLOB_BACKEND=gcs,GLITCH_GCS_BUCKET=$BUCKET,GLITCH_CORS_ORIGINS=https://glitch.smalltech.in --set-secrets GLITCH_LLM_API_KEY=glitch-router0-api-key:latest`.
   Verify: `curl -sf https://<service-url>/healthz`.
 - Web: set repo variable `GLITCH_API_URL` to the Cloud Run URL, set Pages source to
   "GitHub Actions", push to `main` → `pages.yml` builds and deploys
-  `https://smalltechorg.github.io/GLITCH/`. Manual equivalent:
+  `https://glitch.smalltech.in/`. Manual equivalent:
   `cd web && EXPO_PUBLIC_GLITCH_API_URL=https://<service-url> npx expo export --platform web`
   then publish `web/dist` (including `.nojekyll`).

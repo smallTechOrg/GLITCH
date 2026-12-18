@@ -1,6 +1,6 @@
 import type { ExpoConfig } from 'expo/config';
 
-// GLITCH — Expo config. Web is a static export served from GitHub Pages under /GLITCH/
+// GLITCH — Expo config. Web is a static export served from GitHub Pages at https://glitch.smalltech.in/ (root, custom domain)
 // (spec/architecture.md → Stack, Deploy). EXPO_PUBLIC_GLITCH_API_URL is inlined at export time.
 const config: ExpoConfig = {
   name: 'GLITCH',
@@ -8,6 +8,7 @@ const config: ExpoConfig = {
   scheme: 'glitch',
   version: '0.1.0',
   orientation: 'default',
+  // Icons and splash: the pixel-art G from scripts/icons.mjs (also public/favicon.ico).
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
   backgroundColor: '#0d0a24',
@@ -23,7 +24,6 @@ const config: ExpoConfig = {
   web: {
     output: 'static',
     bundler: 'metro',
-    favicon: './assets/favicon.png',
     name: 'GLITCH',
     shortName: 'GLITCH',
     backgroundColor: '#0d0a24',
@@ -35,7 +35,6 @@ const config: ExpoConfig = {
     ['expo-splash-screen', { image: './assets/splash-icon.png', resizeMode: 'contain', backgroundColor: '#0d0a24', imageWidth: 200 }],
   ],
   experiments: {
-    baseUrl: '/GLITCH',
     typedRoutes: true,
   },
 };

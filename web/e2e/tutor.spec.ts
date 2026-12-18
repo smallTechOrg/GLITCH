@@ -8,7 +8,7 @@
 // `router0` (1 provider call).
 import type { Browser, Page, Response } from '@playwright/test';
 import { WEB_URL } from './helpers/config';
-import { test, expect, waitForApp, autoDismissBrief, API_URL, EXPECTED_PROVIDER } from './helpers/fixtures';
+import { test, expect, waitForApp, prepareDevice, API_URL, EXPECTED_PROVIDER } from './helpers/fixtures';
 
 const FAKE = EXPECTED_PROVIDER === 'fake';
 const LIVE = EXPECTED_PROVIDER === 'router0';
@@ -106,7 +106,7 @@ async function askOnSecondDevice(browser: Browser, expected: ExplainBody): Promi
   try {
     const pageB = await ctx.newPage();
     pageB.on('pageerror', (e) => errors.push(e.message));
-    await autoDismissBrief(pageB);
+    await prepareDevice(pageB, test.info()); // as device A
     await seed(pageB);
     await missLineZero(pageB);
     const { device, body } = await ask(pageB);

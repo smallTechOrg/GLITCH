@@ -15,8 +15,16 @@ body{height:100dvh;-webkit-font-smoothing:none;background-image:linear-gradient(
 @media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important;}}
 `;
 
+// Link previews (Open Graph, read by X too). Absolute URLs on the CNAME domain, checked by
+// scripts/check-export.mjs; the image is public/og-image.png, made by scripts/og-image.mjs.
+const SITE_URL = 'https://glitch.smalltech.in';
+const DESCRIPTION = 'GLITCH — an AI literacy adventure. Spot what AI gets wrong and make the call.';
+const SHARE_TITLE = 'GLITCH — an AI literacy adventure';
+const SHARE_DESCRIPTION = 'Spot what AI gets wrong and make the call.';
+const SHARE_IMAGE_ALT = "The GLITCH logo above Zara, Kabir, Ms. D'Souza and Nova the robot, in front of a pixel-art city at night.";
+
 // SDK 58: the document must render the server context's head/body nodes — they carry the
-// /GLITCH/_expo/ script + CSS tags the export injects.
+// /_expo/ script + CSS tags the export injects.
 export default function Root({ children }: { children: React.ReactNode }): React.JSX.Element {
   const { htmlAttributes, bodyAttributes, headNodes, bodyNodes } = useServerDocumentContext();
   return (
@@ -26,7 +34,21 @@ export default function Root({ children }: { children: React.ReactNode }): React
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
         <meta name="theme-color" content="#0d0a24" />
-        <meta name="description" content="GLITCH — an AI literacy adventure. Spot what AI gets wrong and make the call." />
+        <meta name="description" content={DESCRIPTION} />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="GLITCH" />
+        <meta property="og:url" content={`${SITE_URL}/`} />
+        <meta property="og:title" content={SHARE_TITLE} />
+        <meta property="og:description" content={SHARE_DESCRIPTION} />
+        <meta property="og:image" content={`${SITE_URL}/og-image.png`} />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={SHARE_IMAGE_ALT} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image:alt" content={SHARE_IMAGE_ALT} />
+        <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <title>GLITCH</title>
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: GLOBAL_CSS }} />

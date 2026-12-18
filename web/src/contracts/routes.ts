@@ -1,10 +1,10 @@
 // Route helpers (scaffold-owned). One place that knows the URL shape of every step so
-// screens never hand-build paths. Hrefs are app-relative; Expo Router adds the /GLITCH base.
+// screens never hand-build paths. Hrefs are app-relative (the site is served at the domain root).
 import type { Href } from 'expo-router';
 import type { GameId, ModuleId, StepId } from './ids';
 
+/** `/` shows Welcome until the device is onboarded, then Home (app/index.tsx). */
 export const HOME_HREF = '/' as Href;
-export const WELCOME_HREF = '/welcome' as Href;
 export const SETTINGS_HREF = '/settings' as Href;
 
 export function heroHref(mod: ModuleId): Href {
@@ -28,9 +28,14 @@ export function stepHref(step: StepId): Href {
   return gameHref(mod, step as GameId);
 }
 
+/** Welcome is on screen: `/` before onboarding, or the old /welcome path while it redirects. */
+export function isWelcome(segments: readonly string[], onboarded: boolean): boolean {
+  return segments[0] === 'welcome' || (segments.length === 0 && !onboarded);
+}
+
 /** Top bar on every screen except storytime and welcome (spec/ui.md). Input: Expo Router segments. */
-export function showsTopBar(segments: readonly string[]): boolean {
-  if (segments[0] === 'welcome') return false;
+export function showsTopBar(segments: readonly string[], onboarded: boolean): boolean {
+  if (isWelcome(segments, onboarded)) return false;
   if (segments[0] === 'module' && segments[2] === 'story') return false;
   return true;
 }

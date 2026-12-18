@@ -4,6 +4,7 @@ import pytest
 ALLOWED = [
     "http://127.0.0.1:8090", "http://localhost:8090",
     "http://127.0.0.1:8092", "http://localhost:8092",
+    "https://glitch.smalltech.in",
     "https://smalltechorg.github.io",
 ]
 

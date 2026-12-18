@@ -30,7 +30,7 @@ export const E2E_WEB_PORT = port('GLITCH_WEB_PORT', 8090);
 export const E2E_HOST = '127.0.0.1';
 export const API_URL = `http://${E2E_HOST}:${E2E_API_PORT}`;
 export const WEB_ORIGIN = `http://${E2E_HOST}:${E2E_WEB_PORT}`;
-export const WEB_URL = `${WEB_ORIGIN}/GLITCH/`;
+export const WEB_URL = `${WEB_ORIGIN}/`;
 export const EXPECTED_PROVIDER = process.env.GLITCH_E2E_EXPECT_PROVIDER ?? 'fake';
 
 const WEB_ROOT = resolve(__dirname, '..', '..');
